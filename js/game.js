@@ -90,8 +90,8 @@
   const LIE = {
     tee: { e: 0.38, mu: 0.15, roll: 2.6, power: 1, label: 'Départ' },
     fairway: { e: 0.38, mu: 0.15, roll: 2.6, power: 1, label: 'Fairway' },
-    rough: { e: 0.2, mu: 0.35, roll: 6.5, power: 0.8, label: 'Rough (-20% de puissance)' },
-    bunker: { e: 0, mu: 1, roll: 99, power: 0.6, label: 'Bunker (-40% de puissance)' },
+    rough: { e: 0.2, mu: 0.35, roll: 6.5, power: 0.9, label: 'Rough (-10% de puissance)' },
+    bunker: { e: 0, mu: 1, roll: 99, power: 0.9, label: 'Bunker (-10% de puissance)' },
     green: { e: 0.28, mu: 0.12, roll: 1.6, power: 1, label: 'Green' },
   };
 
@@ -166,7 +166,7 @@
 
   function shoot(a) {
     const lie = LIE[G.lie] || LIE.fairway;
-    const v = a.power * 46 * lie.power;
+    const v = a.power * 50 * lie.power;
     G.facing = a.dir;
     G.swingT = 0.001;
     G.state = 'swing';
@@ -784,7 +784,7 @@
       const a = aimFromDrag();
       if (a && a.power > 0.05) {
         const lie = LIE[G.lie] || LIE.fairway;
-        const v = a.power * 46 * lie.power, vx = Math.cos(a.elev) * v * a.dir, vy = Math.sin(a.elev) * v;
+        const v = a.power * 50 * lie.power, vx = Math.cos(a.elev) * v * a.dir, vy = Math.sin(a.elev) * v;
         const col = a.power < 0.5 ? '#7CFC00' : a.power < 0.85 ? '#f2c230' : '#e2453c';
         ctx.fillStyle = col; ctx.strokeStyle = '#213'; ctx.lineWidth = 1;
         for (let t = 0.12; t < 1.0; t += 0.12) {
@@ -1069,7 +1069,7 @@
     if (G.state === 'flight') tx = b.x - vis * (b.vx >= 0 ? 0.4 : 0.6);
     else tx = b.x - vis * (G.facing > 0 ? 0.42 : 0.62);
     tx = Math.max(-100, Math.min(G.course.ob + 40 - vis, tx));
-    let ty = terrainH(b.x) - 22; // balle vers 2/3 de l'écran : de la place sous le doigt pour tirer
+    let ty = terrainH(b.x) - 12; // balle vers 2/3 de l'écran : de la place sous le doigt pour tirer
     const maxUp = (baseY() - 40) / PPM;
     if (b.y - ty > maxUp) ty = b.y - maxUp;
     const k = Math.min(1, dt * (G.state === 'flight' ? 6 : 3));
