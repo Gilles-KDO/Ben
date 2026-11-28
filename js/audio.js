@@ -183,13 +183,13 @@ const Sound = (() => {
   }
   function stopMusic() {
     if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-    if (musicGain && ctx) { musicGain.gain.setValueAtTime(0, ctx.currentTime + 0.35); }
+    if (musicGain && ctx) { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setValueAtTime(0, ctx.currentTime); }
   }
 
   return {
     init, sfx,
     startMusic, stopMusic,
-    duck(on) { if (musicGain && ctx) musicGain.gain.setTargetAtTime(on ? 0 : MUSIC_VOL, ctx.currentTime, 0.1); },
+    duck(on) { if (musicGain && ctx && musicOn) musicGain.gain.setTargetAtTime(on ? 0 : MUSIC_VOL, ctx.currentTime, 0.1); },
     toggleMusic() { musicOn = !musicOn; if (musicOn) startMusic(); else stopMusic(); return musicOn; },
     toggleSfx() { sfxOn = !sfxOn; return sfxOn; },
     get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; },

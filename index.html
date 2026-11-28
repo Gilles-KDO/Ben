@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Luckiest+Guy&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -32,7 +32,19 @@
   </div>
 </div>
 
-<div id="screen-title" class="screen">
+<div id="screen-splash" class="screen">
+  <div class="splash-wrap">
+    <div class="polaroid tilt-l"><img src="assets/ben-start.jpg" alt="Ben"><span>Ben, été 2026</span></div>
+    <div class="splash-card">
+      <h2>Joyeux Noël Ben !</h2>
+      <p>Cette année, ton cadeau se joue avec un club.<br>Bon jeu, et pas dans l'eau&nbsp;!</p>
+      <p class="sign">Gillou</p>
+      <button id="btn-open" class="big-btn">Ouvrir mon cadeau</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-title" class="screen hidden">
   <div class="title-card">
     <h1>Ben's Christmas<br><span>Golf Tour</span></h1>
     <p class="subtitle">3 trous mythiques d'Île-de-France. Un seul champion (autoproclamé).</p>
@@ -49,12 +61,19 @@
 </div>
 
 <div id="screen-end" class="screen hidden">
-  <div class="end-wrap">
+  <div class="end-wrap col">
     <div class="end-card">
       <h2>Carte de score</h2>
       <table id="scorecard"></table>
       <div id="end-verdict"></div>
     </div>
+    <button id="btn-next-xmas" class="big-btn small">Suite</button>
+  </div>
+</div>
+
+<div id="screen-xmas" class="screen hidden">
+  <div class="end-wrap">
+    <div class="polaroid tilt-l big"><img src="assets/ben-adeline.jpg" alt="Ben et Adeline"><span>Ben &amp; Adeline</span></div>
     <div class="xmas-card">
       <h2>Joyeux Noël Ben !</h2>
       <p id="xmas-text"></p>
@@ -74,9 +93,9 @@
   <p>Tourne ton téléphone en mode paysage, Herr Benjamin !</p>
 </div>
 
-<script src="js/audio.js"></script>
-<script src="js/characters.js"></script>
-<script src="js/courses.js"></script>
-<script src="js/game.js"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/characters.js?v=2"></script>
+<script src="js/courses.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
 </body>
 </html>

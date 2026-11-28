@@ -187,9 +187,15 @@ const Chars = (() => {
   function drawWife(ctx, x, y, s, t = 0, cheer = true) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     const HAIR = '#e6c47c', HAIR_D = '#c9a55c';
-    // cheveux arrière (longs, blonds)
+    // cheveux tirés en arrière : petite queue de cheval basse sur la nuque + mèches folles
     ctx.fillStyle = HAIR; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-20, -70); ctx.quadraticCurveTo(-30, -35, -22, -10); ctx.quadraticCurveTo(-8, -4, -2, -20); ctx.lineTo(2, -60); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const sw = Math.sin(t * 5) * 2;
+    ctx.beginPath(); ctx.moveTo(-10, -50); ctx.quadraticCurveTo(-30 + sw, -46, -27 + sw, -26); ctx.quadraticCurveTo(-22, -34, -8, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2d48f'; ctx.beginPath(); ctx.ellipse(-11, -46, 3.2, 4, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); // élastique/noeud
+    ctx.strokeStyle = HAIR_D; ctx.lineWidth = 1;
+    [[-18, -62, -32, -58], [-17, -56, -33, -48], [-15, -50, -28, -40]].forEach(([a, b, c, d], i) => {
+      ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2 - 2, b - 6 + Math.sin(t * 4 + i) * 2, c + sw, d); ctx.stroke();
+    });
     // corps : haut blanc à motifs verts
     ctx.fillStyle = '#fbfbf7';
     ctx.beginPath(); ctx.moveTo(-26, 10); ctx.quadraticCurveTo(-26, -22, -8, -28); ctx.lineTo(10, -28); ctx.quadraticCurveTo(28, -22, 28, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -216,10 +222,16 @@ const Chars = (() => {
     ctx.fillStyle = SKIN; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(-14, -8); ctx.quadraticCurveTo(-17, 10, -6, 18); ctx.quadraticCurveTo(4, 23, 12, 16); ctx.quadraticCurveTo(18, 8, 17, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // mèches devant
-    ctx.fillStyle = HAIR;
-    ctx.beginPath(); ctx.moveTo(-15, -10); ctx.quadraticCurveTo(-19, 6, -13, 14); ctx.quadraticCurveTo(-11, 2, -9, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(15, -10); ctx.quadraticCurveTo(20, 2, 19, 10); ctx.quadraticCurveTo(15, 2, 13, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // oreilles dégagées
+    ell(ctx, -15.5, 4, 3.2, 5.2, SKIN, OUT, 1.8); ell(ctx, 17.5, 4, 3.2, 5.2, SKIN, OUT, 1.8);
+    // cheveux plaqués sur les tempes, coincés derrière les oreilles
+    ctx.fillStyle = HAIR; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-19, -7); ctx.quadraticCurveTo(-21, 0, -18, 4); ctx.quadraticCurveTo(-15, -2, -9, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(20, -7); ctx.quadraticCurveTo(22, 0, 20, 4); ctx.quadraticCurveTo(17, -2, 12, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // quelques mèches qui s'échappent
+    ctx.strokeStyle = HAIR_D; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(20, -2); ctx.quadraticCurveTo(25, 6, 23, 16 + Math.sin(t * 4) * 1.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-19, -2); ctx.quadraticCurveTo(-24, 6, -21, 15 + Math.sin(t * 4 + 1) * 1.5); ctx.stroke();
     // yeux bleus
     ell(ctx, -4, 1, 3.2, 3.6, '#fff', OUT, 1.3); ell(ctx, 8, 1, 3.2, 3.6, '#fff', OUT, 1.3);
     ell(ctx, -3.5, 1.5, 1.9, 2.1, '#3f86c6'); ell(ctx, 8.5, 1.5, 1.9, 2.1, '#3f86c6');
@@ -236,15 +248,12 @@ const Chars = (() => {
     ctx.fillStyle = '#b8434a'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(-3, 13); ctx.quadraticCurveTo(2, 19, 8, 13); ctx.quadraticCurveTo(2, 15, -3, 13); ctx.fill(); ctx.stroke();
     // boucle d'oreille
-    ell(ctx, -15.5, 8, 1.4, 1.4, '#e8d18a');
-    // casquette grise
-    ctx.fillStyle = '#5f6e83'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
+    ell(ctx, -15.5, 10.5, 1.5, 1.5, '#e8d18a'); ell(ctx, 17.5, 10.5, 1.5, 1.5, '#e8d18a');
+    // casquette gris clair
+    ctx.fillStyle = '#b4c0cd'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(-18, -6); ctx.quadraticCurveTo(-18, -30, 1, -30); ctx.quadraticCurveTo(20, -30, 20, -6); ctx.quadraticCurveTo(1, -12, -18, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#4c5a6d';
+    ctx.fillStyle = '#41505f';
     ctx.beginPath(); ctx.moveTo(-14, -9); ctx.quadraticCurveTo(1, -16, 24, -9); ctx.quadraticCurveTo(26, -3, 18, -3); ctx.quadraticCurveTo(1, -7, -12, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // queue de cheval
-    ctx.fillStyle = HAIR; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-16, -14); ctx.quadraticCurveTo(-34, -10 + Math.sin(t * 6) * 3, -30, 8); ctx.quadraticCurveTo(-24, -4, -14, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
     ctx.restore();
   }

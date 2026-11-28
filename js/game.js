@@ -58,6 +58,8 @@
 
   function later(sec, fn) { G.timers.push({ at: G.t + sec, fn }); }
   function say(who, text, dur = 3.4) { G.speech[who] = { text, until: G.t + dur, start: G.t }; }
+  // message adressé à Ben (bannière bien visible)
+  function shout(text, dur = 4) { G.shout = { text, until: G.t + dur, start: G.t }; }
   function hudMsg(text, dur = 2.5) { G.hudMsg = text; G.hudMsgUntil = G.t + dur; }
 
   // ---------- Terrain (vue de côté) ----------
@@ -98,6 +100,7 @@
     G.hole = 0; G.scores = [];
     $('screen-title').classList.add('hidden');
     $('screen-end').classList.add('hidden');
+    $('screen-xmas').classList.add('hidden');
     startHole(0);
   }
 
@@ -295,7 +298,7 @@
     hudMsg('Hors-limites !', 3);
     Sound.sfx.sadTrombone();
     G.benPose = { arms: 'head', mood: 'sad' };
-    later(0.4, () => say('ben', nextNeg(), 3.6));
+    later(0.4, () => shout(nextNeg(), 3.8));
     later(3.6, penaltyReturn);
   }
 
@@ -343,7 +346,7 @@
   function pickUp() {
     G.state = 'pickup';
     G.strokes = 10;
-    say('ben', nextNeg(), 3.5);
+    shout(nextNeg(), 3.5);
     hudMsg('10 coups : on ramasse la balle !', 3.5);
     later(3.5, () => finishHole());
   }
@@ -475,16 +478,16 @@
     const diff = G.strokes - c.par;
     const label = forced || scoreLabel(diff, G.strokes);
     const good = diff <= 0;
-    const line = good ? nextPos() : nextNeg();
+
     G.state = 'result';
     G.benPose = good ? { arms: 'up', mood: 'happy' } : { arms: 'head', mood: 'sad' };
-    say('ben', line, 6);
+    if (good) say('ben', nextPos(), 6); else shout(nextNeg(), 5);
     const quips = good
       ? ['Faut-il prévenir la Ryder Cup ?', 'Ben, la légende continue.', 'Propre. Très propre.']
       : ['Ça arrive aux meilleurs. Si si.', 'On dira que c\'était le vent.', 'Le parcours était mal rangé.'];
     const isLast = G.hole === COURSES.length - 1;
     updateHud();
-    later(1.0, () => showCard(`
+    later(good ? 1.0 : 2.8, () => showCard(`
       <h2>${c.name}</h2>
       <div class="result ${good ? '' : 'bad'}">${label}</div>
       <div class="facts"><span class="fact">${G.strokes} coup${G.strokes > 1 ? 's' : ''}</span><span class="fact">Par ${c.par}</span><span class="fact">${fmtPar(diff)}</span></div>
@@ -501,6 +504,7 @@
     const d = tot - par;
     $('end-verdict').textContent = d < 0 ? 'Sous le par ! Crans-Montana n\'a qu\'à bien se tenir.' : d === 0 ? 'Pile le par. Pépère, comme d\'hab.' : d <= 4 ? 'Honorable. Les clubs y sont pour beaucoup.' : 'On est en 2026, il y a toujours une seconde chance !';
     $('xmas-text').innerHTML = XMAS_MESSAGE;
+    $('screen-xmas').classList.add('hidden');
     $('screen-end').classList.remove('hidden');
     Sound.sfx.fanfare(); Sound.sfx.applause(2.5);
     confetti(); later(1.2, confetti);
@@ -557,7 +561,14 @@
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', () => { G.drag = null; });
 
-  $('btn-play').onclick = () => {
+  // Boutons : on réagit au "pointerup" (fiable sur mobile), avec un garde-fou anti double-déclenchement
+  function onTap(el, fn) {
+    let lastT = 0;
+    const h = e => { e.preventDefault(); e.stopPropagation(); const n = Date.now(); if (n - lastT < 350) return; lastT = n; fn(); };
+    el.addEventListener('pointerup', h); el.addEventListener('click', h);
+    el.addEventListener('pointerdown', e => e.stopPropagation());
+  }
+  onTap($('btn-open'), () => {
     Sound.init(); Sound.sfx.click(); Sound.startMusic();
     const el = document.documentElement;
     try {
@@ -567,11 +578,15 @@
     // précharge la vidéo et la "débloque" pendant le geste (iOS refuse sinon le son plus tard)
     const v = $('fail-video');
     try { v.muted = false; const pr = v.play(); if (pr && pr.then) pr.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {}); else v.pause(); } catch (e) {}
-    startGame();
-  };
-  $('btn-replay').onclick = () => { Sound.sfx.click(); startGame(); };
-  $('btn-music').onclick = () => { Sound.init(); const on = Sound.toggleMusic(); $('btn-music').classList.toggle('off', !on); };
-  $('btn-sound').onclick = () => { Sound.init(); const on = Sound.toggleSfx(); $('btn-sound').classList.toggle('off', !on); };
+    $('screen-splash').classList.add('hidden');
+    $('screen-title').classList.remove('hidden');
+  });
+  onTap($('btn-play'), () => { Sound.init(); Sound.sfx.click(); Sound.startMusic(); startGame(); });
+  onTap($('btn-next-xmas'), () => { Sound.sfx.click(); $('screen-end').classList.add('hidden'); $('screen-xmas').classList.remove('hidden'); Sound.sfx.pop(); });
+  onTap($('btn-replay'), () => { Sound.sfx.click(); startGame(); });
+  onTap($('btn-music'), () => { Sound.init(); const on = Sound.toggleMusic(); $('btn-music').classList.toggle('off', !on); });
+  onTap($('btn-sound'), () => { Sound.init(); const on = Sound.toggleSfx(); $('btn-sound').classList.toggle('off', !on); $('btn-sound').textContent = on ? '🔊' : '🔇'; });
+  ['btn-music', 'btn-sound'].forEach(id => $(id).addEventListener('touchstart', e => e.stopPropagation(), { passive: true }));
 
   // ---------- Rendu ----------
   const toSX = x => (x - G.cam.x) * PPM;
@@ -999,6 +1014,35 @@
     });
   }
 
+  function drawShout() {
+    const sh = G.shout;
+    if (!sh || G.t > sh.until + 0.3 || G.state === 'video') return;
+    const age = G.t - sh.start, out = Math.max(0, Math.min(1, (sh.until + 0.3 - G.t) / 0.3));
+    const pop = age < 0.25 ? 0.4 + 0.6 * (1 - Math.pow(1 - age / 0.25, 3)) * 1.08 : 1 + Math.sin(age * 10) * 0.015;
+    ctx.save();
+    ctx.globalAlpha = out;
+    ctx.translate(W / 2, H * 0.36); ctx.rotate(-0.04); ctx.scale(pop, pop);
+    ctx.font = '26px "Luckiest Guy", sans-serif';
+    // découpe en lignes
+    const maxW = Math.min(W * 0.78, 640);
+    const words = sh.text.split(' '); const lines = []; let cur = '';
+    words.forEach(w => { const t2 = cur ? cur + ' ' + w : w; if (ctx.measureText(t2).width > maxW - 40 && cur) { lines.push(cur); cur = w; } else cur = t2; });
+    if (cur) lines.push(cur);
+    const lh = 32, bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 50), bh = lines.length * lh + 46;
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(-bw / 2 + 6, -bh / 2 + 8, bw, bh, 16); ctx.fill();
+    ctx.fillStyle = '#e2453c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 16); ctx.fill(); ctx.stroke();
+    // étiquette "Message pour Ben"
+    ctx.font = '13px "Luckiest Guy", sans-serif';
+    const tag = 'MESSAGE POUR BEN', tw = ctx.measureText(tag).width + 20;
+    ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.roundRect(-tw / 2, -bh / 2 - 11, tw, 22, 11); ctx.fill();
+    ctx.fillStyle = '#6a3b00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tag, 0, -bh / 2);
+    ctx.font = '26px "Luckiest Guy", sans-serif'; ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowOffsetY = 2;
+    lines.forEach((l, i) => ctx.fillText(l, 0, -bh / 2 + 30 + lh / 2 + i * lh - 4));
+    ctx.restore();
+  }
+
   // ---------- Caméra ----------
   function updateCamera(dt) {
     if (G.putt) return;
@@ -1037,6 +1081,7 @@
     else drawApproach(rdt);
     drawSnow(rdt);
     if (G.state !== 'title' && G.state !== 'end') drawWifePanel();
+    drawShout();
     drawScreenParticles();
     if (G.state !== 'title') { if (Math.floor(G.t * 10) !== Math.floor((G.t - rdt) * 10)) updateHud(); }
     requestAnimationFrame(frame);
@@ -1045,5 +1090,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { G, COURSES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds };
+  window.__ben = { shout, G, COURSES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds };
 })();

@@ -99,3 +99,22 @@ table#scorecard { border-collapse: collapse; margin: 0 auto; font-size: clamp(12
 #rotate .phone { font-size: 70px; animation: rot 1.6s ease-in-out infinite; }
 @keyframes rot { 0%,30% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
 @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+
+/* Photos façon polaroid */
+.polaroid { background: #fff; padding: 8px 8px 4px; box-shadow: 0 8px 18px rgba(0,0,0,.35); border-radius: 4px; text-align: center; flex: 0 0 auto; }
+.polaroid img { display: block; height: min(62vh, 300px); width: auto; border-radius: 2px; }
+.polaroid.big img { height: min(66vh, 320px); max-width: 52vw; object-fit: cover; }
+.polaroid span { display: block; color: #555; font-family: "Luckiest Guy", sans-serif; font-size: 15px; margin-top: 4px; letter-spacing: .5px; }
+.tilt-l { transform: rotate(-4deg); }
+#screen-splash, #screen-xmas { background: radial-gradient(circle at 30% 30%, #2d6b9a, #13314d); }
+.splash-wrap { display: flex; gap: 26px; align-items: center; }
+.splash-card { background: #b9262a; color: #fff; border-radius: 22px; border: 5px solid #fff; box-shadow: 0 8px 0 rgba(0,0,0,.25), 0 0 0 4px #f2c230; padding: 12px 20px; text-align: center; max-width: 340px; }
+.splash-card h2 { font-family: "Luckiest Guy", sans-serif; font-weight: 400; margin: 0 0 4px; font-size: clamp(24px, 7vh, 34px); text-shadow: 2px 2px 0 #1f7a35; }
+.splash-card p { margin: 4px 0; font-weight: 700; font-size: clamp(14px, 4vh, 18px); line-height: 1.25; }
+.splash-card .sign, .xmas-card .sign { font-family: "Luckiest Guy", sans-serif; font-size: 22px; text-align: right; margin-right: 6px; }
+.end-wrap.col { flex-direction: column; align-items: center; gap: 8px; }
+/* Boutons son : état coupé bien visible */
+.icon-btn { width: 44px; height: 44px; position: relative; touch-action: manipulation; }
+.icon-btn.off { text-decoration: none; }
+.icon-btn.off::after { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; height: 4px; margin-top: -2px; background: #fff; transform: rotate(-45deg); border-radius: 2px; }
+#screen-xmas .end-wrap { align-items: center; gap: 26px; }
