@@ -15,6 +15,7 @@
       "Je t'aime même quand tu slices, mon chéri !",
       "Tiger Woods n'a qu'à bien se tenir !",
       "Pas grave ! Le prochain sera le bon !",
+      "Adeline croit en toi, mon Ben !",
       "Allez Ben, montre-leur qui c'est le patron !",
     ],
     wifeBunker: "C'est juste une grande plage, mon chéri ! Tape sous la balle !",
@@ -830,6 +831,10 @@
     const ease = 1 - Math.pow(1 - k, 3);
     const x = -80 + ease * 140, y = H + 8;
     Chars.drawWife(ctx, x, y, 1.35, G.t, true);
+    // étiquette prénom
+    ctx.font = 'bold 13px "Luckiest Guy", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e2453c'; ctx.beginPath(); ctx.roundRect(x - 34, H - 30, 68, 20, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText('ADELINE', x, H - 19); ctx.textBaseline = 'alphabetic';
     if (life > 0) Chars.bubble(ctx, x + 90, y - 125, s.text, { maxW: 220, color: '#ffe8f0', alpha: appear, tail: 'down' });
   }
 
