@@ -799,7 +799,8 @@
     }
     if (G.state === 'aim' && !G.drag) drawHint('Glisse vers l\'arrière, relâche pour taper');
     // bulle de Ben
-    drawBenSpeech(bp.x, bp.y - 105);
+    // quand une carte est affichée (en bas au centre), la bulle de Ben passe en haut pour rester lisible
+    drawBenSpeech(bp.x, G.state === 'result' ? Math.min(bp.y - 105, 118) : bp.y - 105);
     drawWindAndMap();
   }
 

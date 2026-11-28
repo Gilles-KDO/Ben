@@ -62,7 +62,7 @@ h1 span { color: #1f7a35; text-shadow: 3px 3px 0 #f2c230; }
 .big-btn.small { font-size: 17px; padding: 4px 18px 0; }
 
 .card { width: min(42vw, 340px); padding: 10px 14px; }
-#screen-card { justify-content: flex-end; padding-right: max(14px, env(safe-area-inset-right)); }
+#screen-card { justify-content: center; align-items: flex-end; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 .card h2 { font-family: "Luckiest Guy", sans-serif; font-weight: 400; color: #e2453c; margin: 0; font-size: clamp(17px, 5vh, 24px); line-height: 1.05; }
 .card .course { font-weight: 800; color: #1f7a35; font-size: clamp(14px, 4vh, 19px); margin: 2px 0; }
 .card .facts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
