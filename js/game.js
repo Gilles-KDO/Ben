@@ -155,12 +155,12 @@
     const d = G.drag; if (!d) return null;
     const dx = d.sx - d.cx, dy = d.sy - d.cy;
     const len = Math.hypot(dx, dy);
-    const power = Math.min(1, len / (H * 0.42));
+    const power = Math.min(1, len / (H * 0.32));
     let ang = Math.atan2(-dy, dx); // monde : y vers le haut
     const dir = Math.cos(ang) >= 0 ? 1 : -1;
     let elev = dir > 0 ? ang : Math.PI - ang; // angle au-dessus de l'horizontale
     if (elev > Math.PI) elev -= 2 * Math.PI;
-    elev = Math.max(0.05, Math.min(1.45, elev));
+    elev = Math.max(0.17, Math.min(1.45, elev)); // toujours un minimum de loft (10°)
     return { power, dir, elev, len };
   }
 
@@ -279,15 +279,27 @@
     });
   }
 
-  function penaltyReturn() {
+  function penaltyReturn(fromWater) {
     G.strokes++;
     const b = G.ball;
     b.x = G.lastShot; b.y = terrainH(b.x); b.vx = b.vy = 0; b.rolling = false;
+    // 2e plouf d'affilée depuis le même endroit : zone de drop de l'autre côté de l'eau
+    let dropped = false;
+    if (fromWater && G.lastWater) {
+      G.waterCount = (G.waterFrom === G.lastShot) ? (G.waterCount || 1) + 1 : 1;
+      G.waterFrom = G.lastShot;
+      if (G.waterCount >= 2) {
+        const w = G.lastWater;
+        b.x = G.course.flag > w.to ? w.to + 4 : w.from - 4; b.y = terrainH(b.x);
+        G.lastShot = b.x; G.waterCount = 0; G.waterFrom = null; dropped = true;
+      }
+    }
     G.lie = surfaceAt(b.x); if (G.lie === 'ob' || G.lie === 'water') G.lie = 'fairway';
     G.facing = G.course.flag >= b.x ? 1 : -1;
     G.benPose = { club: 0.2, mood: 'happy', arms: 'club' };
     G.trail = [];
-    hudMsg('Pénalité : +1 coup', 3);
+    hudMsg(dropped ? 'Zone de drop : +1 coup' : 'Pénalité : +1 coup', 3);
+    if (dropped) later(0.5, () => say('wife', "Zone de drop ! J'ai négocié avec l'arbitre, mon chéri.", 4));
     updateHud();
     if (G.strokes >= 10) return pickUp();
     G.state = 'aim';
@@ -304,7 +316,7 @@
 
   function splash() {
     G.state = 'splash';
-    const b = G.ball; const w = waterAt(b.x); b.y = w ? w.level : b.y;
+    const b = G.ball; const w = waterAt(b.x); G.lastWater = w; b.y = w ? w.level : b.y;
     Sound.sfx.splash();
     for (let i = 0; i < 26; i++) G.particles.push({ wx: b.x, wy: b.y, vx: (Math.random() - 0.5) * 10, vy: 4 + Math.random() * 9, life: 1.2, col: i % 3 ? '#7fd0ff' : '#fff', r: 2 + Math.random() * 2.5 });
     G.benPose = { arms: 'head', mood: 'wow' };
@@ -323,8 +335,8 @@
       if (done) return; done = true;
       v.pause(); wrap.classList.add('hidden'); Sound.duck(false);
       v.onended = v.onerror = null;
-      penaltyReturn();
-      later(0.4, () => say('wife', LINES.wifeWater));
+      penaltyReturn(true);
+      if (!G.speech.wife || G.speech.wife.until < G.t) later(0.4, () => say('wife', LINES.wifeWater));
     };
     v.onended = finish; v.onerror = finish;
     const p = v.play();
@@ -1057,7 +1069,7 @@
     if (G.state === 'flight') tx = b.x - vis * (b.vx >= 0 ? 0.4 : 0.6);
     else tx = b.x - vis * (G.facing > 0 ? 0.42 : 0.62);
     tx = Math.max(-100, Math.min(G.course.ob + 40 - vis, tx));
-    let ty = terrainH(b.x) - 2;
+    let ty = terrainH(b.x) - 22; // balle vers 2/3 de l'écran : de la place sous le doigt pour tirer
     const maxUp = (baseY() - 40) / PPM;
     if (b.y - ty > maxUp) ty = b.y - maxUp;
     const k = Math.min(1, dt * (G.state === 'flight' ? 6 : 3));
@@ -1095,5 +1107,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { shout, G, COURSES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds };
+  window.__ben = { shout, PPMv: () => 4.2, G, COURSES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds };
 })();
