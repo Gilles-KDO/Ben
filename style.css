@@ -1,0 +1,101 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #1d5a2a;
+  font-family: "Baloo 2", system-ui, sans-serif; color: #fff;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+.hidden { display: none !important; }
+
+/* HUD */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  pointer-events: none; z-index: 5;
+  text-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+#hud > div { background: rgba(20,40,25,.55); border-radius: 12px; padding: 2px 10px; line-height: 1.15; }
+#hud-hole, #hud-strokes { font-family: "Luckiest Guy", "Baloo 2", sans-serif; font-size: 18px; letter-spacing: .5px; }
+#hud-info, #hud-total { font-size: 13px; font-weight: 700; opacity: .95; }
+.hud-right { text-align: right; margin-right: 92px; }
+.hud-mid { font-weight: 800; font-size: 15px; align-self: center; }
+.hud-mid:empty { display: none; }
+#hud .hud-buttons { position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); background: none; padding: 0; display: flex; gap: 6px; pointer-events: auto; }
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff;
+  background: #e2453c; color: #fff; font-size: 17px; font-weight: 800; padding: 0;
+  box-shadow: 0 3px 0 rgba(0,0,0,.3); cursor: pointer;
+}
+.icon-btn.off { background: #777; text-decoration: line-through; }
+
+/* Screens */
+.screen {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px;
+}
+#screen-title { justify-content: flex-end; padding-right: max(4vw, env(safe-area-inset-right)); }
+.title-card, .card, .end-card, .xmas-card {
+  background: rgba(255,255,255,.95); color: #213; border-radius: 22px;
+  border: 5px solid #fff; box-shadow: 0 8px 0 rgba(0,0,0,.25), 0 0 0 4px #e2453c;
+  padding: 14px 22px; text-align: center; max-width: 460px;
+}
+.title-card { width: min(48vw, 430px); }
+h1 {
+  font-family: "Luckiest Guy", sans-serif; font-weight: 400; margin: 0;
+  font-size: clamp(26px, 6.2vh, 44px); line-height: 1; color: #e2453c;
+  text-shadow: 3px 3px 0 #1f7a35;
+}
+h1 span { color: #1f7a35; text-shadow: 3px 3px 0 #f2c230; }
+.subtitle { margin: 8px 0 6px; font-weight: 700; font-size: clamp(13px, 3.4vh, 17px); }
+.howto { margin: 6px 0 0; font-size: clamp(11px, 3vh, 14px); color: #455; }
+.big-btn {
+  font-family: "Luckiest Guy", sans-serif; font-size: clamp(18px, 5.5vh, 26px);
+  background: #f2c230; color: #6a3b00; border: 4px solid #fff; border-radius: 40px;
+  padding: 6px 28px 2px; margin-top: 6px; box-shadow: 0 5px 0 #b3851a; cursor: pointer;
+  letter-spacing: 1px;
+}
+.big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b3851a; }
+.big-btn.small { font-size: 17px; padding: 4px 18px 0; }
+
+.card { width: min(70vw, 480px); }
+.card h2 { font-family: "Luckiest Guy", sans-serif; font-weight: 400; color: #e2453c; margin: 0; font-size: clamp(22px, 6vh, 32px); }
+.card .course { font-weight: 800; color: #1f7a35; font-size: clamp(14px, 4vh, 19px); margin: 2px 0; }
+.card .facts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+.card .fact { background: #eef6ea; border-radius: 10px; padding: 2px 10px; font-weight: 700; font-size: clamp(12px, 3.4vh, 15px); }
+.card .note { font-size: clamp(11px, 3.2vh, 14px); color: #455; margin: 4px 0; }
+.card .result { font-family: "Luckiest Guy", sans-serif; font-size: clamp(28px, 9vh, 48px); color: #1f7a35; margin: 2px 0; }
+.card .result.bad { color: #e2453c; }
+
+/* End */
+#screen-end { background: radial-gradient(circle at 50% 40%, rgba(20,60,30,.2), rgba(10,30,15,.55)); }
+.end-wrap { display: flex; gap: 14px; align-items: stretch; max-height: 100%; }
+.end-card, .xmas-card { padding: 10px 16px; overflow: auto; }
+.end-card h2, .xmas-card h2 { font-family: "Luckiest Guy", sans-serif; font-weight: 400; margin: 0 0 4px; color: #e2453c; font-size: clamp(20px, 5.5vh, 28px); }
+.xmas-card { background: #b9262a; color: #fff; box-shadow: 0 8px 0 rgba(0,0,0,.25), 0 0 0 4px #f2c230; max-width: 330px; }
+.xmas-card h2 { color: #fff; text-shadow: 2px 2px 0 #1f7a35; }
+.xmas-card p { margin: 4px 0; font-size: clamp(12px, 3.5vh, 16px); font-weight: 600; line-height: 1.25; }
+.xmas-card .sign { font-family: "Luckiest Guy", sans-serif; font-size: 20px; text-align: right; margin-right: 6px; }
+table#scorecard { border-collapse: collapse; margin: 0 auto; font-size: clamp(12px, 3.4vh, 15px); }
+#scorecard th, #scorecard td { border: 2px solid #cfe3c8; padding: 1px 8px; }
+#scorecard th { background: #1f7a35; color: #fff; }
+#scorecard td.course { text-align: left; font-weight: 700; }
+#scorecard tr.total td { font-weight: 800; background: #fff6d6; }
+#end-verdict { margin-top: 6px; font-weight: 800; color: #1f7a35; font-size: clamp(13px, 3.6vh, 17px); }
+
+/* Video */
+#video-wrap { position: fixed; inset: 0; background: #000; z-index: 30; display: flex; align-items: center; justify-content: center; }
+#fail-video { width: 100%; height: 100%; object-fit: contain; }
+#video-caption {
+  position: absolute; top: 10px; left: 0; right: 0; text-align: center;
+  font-family: "Luckiest Guy", sans-serif; font-size: 26px; color: #4fc3ff; text-shadow: 2px 2px 0 #003;
+}
+
+/* Rotate */
+#rotate { display: none; position: fixed; inset: 0; z-index: 50; background: #1f7a35; color: #fff; text-align: center; padding: 30px; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; }
+#rotate .phone { font-size: 70px; animation: rot 1.6s ease-in-out infinite; }
+@keyframes rot { 0%,30% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
