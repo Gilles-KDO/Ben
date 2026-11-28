@@ -7,7 +7,7 @@
 
   // ---------- Répliques ----------
   const LINES = {
-    neg: ["La piquette Jack, t'es mauvaiiis !", "On est en 2026 Herr Benjamin, on peut avoir une seconde chance ?!"],
+    neg: ["La piquette Jack, t'es mauvaiiis !", "On est en 2026 Herr Benjamin, on peut avoir une seconde chance !"],
     pos: ["La vache, et j'ai pas forcé hein ! Je suis allé pépère !!", "Ca c'est mes clubs. Ils ont fait 2ième à Crans-Montana ces clubs là !!"],
     wife: [
       "Allez mon champion, tu vas l'avoir !",
@@ -487,7 +487,7 @@
       : ['Ça arrive aux meilleurs. Si si.', 'On dira que c\'était le vent.', 'Le parcours était mal rangé.'];
     const isLast = G.hole === COURSES.length - 1;
     updateHud();
-    later(good ? 1.0 : 2.8, () => showCard(`
+    later(good ? 3.5 : 5.3, () => showCard(`
       <h2>${c.name}</h2>
       <div class="result ${good ? '' : 'bad'}">${label}</div>
       <div class="facts"><span class="fact">${G.strokes} coup${G.strokes > 1 ? 's' : ''}</span><span class="fact">Par ${c.par}</span><span class="fact">${fmtPar(diff)}</span></div>
@@ -511,7 +511,7 @@
   }
 
   // Message de Noël (proposition, à valider par Gilles)
-  const XMAS_MESSAGE = "Que tes drives soient longs, tes putts courts, et tes balles loin de l'eau (ça, c'est pas gagné…).<br>Merci pour toutes ces parties, ces fous rires et ces balles perdues ensemble.<br>Joyeux Noël, champion !";
+  const XMAS_MESSAGE = "Que tes drives soient longs, tes putts courts, et tes balles loin de l'eau (ça, c'est pas gagné…).<br>Joyeux Noël, champion !";
 
   // ---------- Particules ----------
   function puff(x, col, y) {
@@ -562,9 +562,9 @@
   canvas.addEventListener('pointercancel', () => { G.drag = null; });
 
   // Boutons : on réagit au "pointerup" (fiable sur mobile), avec un garde-fou anti double-déclenchement
+  let lastTapT = 0; // partagé : évite le "clic fantôme" sur le bouton qui apparaît au même endroit
   function onTap(el, fn) {
-    let lastT = 0;
-    const h = e => { e.preventDefault(); e.stopPropagation(); const n = Date.now(); if (n - lastT < 350) return; lastT = n; fn(); };
+    const h = e => { e.preventDefault(); e.stopPropagation(); const n = Date.now(); if (n - lastTapT < 380) return; lastTapT = n; fn(); };
     el.addEventListener('pointerup', h); el.addEventListener('click', h);
     el.addEventListener('pointerdown', e => e.stopPropagation());
   }
@@ -583,7 +583,12 @@
   });
   onTap($('btn-play'), () => { Sound.init(); Sound.sfx.click(); Sound.startMusic(); startGame(); });
   onTap($('btn-next-xmas'), () => { Sound.sfx.click(); $('screen-end').classList.add('hidden'); $('screen-xmas').classList.remove('hidden'); Sound.sfx.pop(); });
-  onTap($('btn-replay'), () => { Sound.sfx.click(); startGame(); });
+  onTap($('btn-replay'), () => {
+    Sound.sfx.click();
+    $('screen-xmas').classList.add('hidden'); $('screen-end').classList.add('hidden'); $('hud').classList.add('hidden');
+    G.state = 'title'; G.putt = null; G.particles = []; G.shout = null; G.speech = {};
+    $('screen-splash').classList.remove('hidden');
+  });
   onTap($('btn-music'), () => { Sound.init(); const on = Sound.toggleMusic(); $('btn-music').classList.toggle('off', !on); });
   onTap($('btn-sound'), () => { Sound.init(); const on = Sound.toggleSfx(); $('btn-sound').classList.toggle('off', !on); $('btn-sound').textContent = on ? '🔊' : '🔇'; });
   ['btn-music', 'btn-sound'].forEach(id => $(id).addEventListener('touchstart', e => e.stopPropagation(), { passive: true }));
