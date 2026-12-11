@@ -95,7 +95,9 @@
   };
 
   function later(sec, fn) { G.timers.push({ at: G.t + sec, fn }); }
-  function say(who, text, dur = 3.4, opts = {}) { if (who === 'wife') dur += 2; G.speech[who] = { text, until: G.t + dur, start: G.t, ...opts }; }
+  function say(who, text, dur = 3.4, opts = {}) { if (who === 'wife') dur += 2;
+    // la longue réplique de Ben (« j'ai pas forcé… ça c'est mes clubs… ») reste le temps de la lire en entier
+    if (who === 'ben' && LINES.pos.includes(text)) dur = Math.max(dur, 8); G.speech[who] = { text, until: G.t + dur, start: G.t, ...opts }; }
   function wifeClap(dur = 5) { say('wife', LINES.wifeClap[clapI++ % LINES.wifeClap.length], dur, { clap: true }); }
   // Ben jette sa casquette (mauvais coup)
   function throwCap() { G.benPose = { arms: 'throw', mood: 'sad', capT0: G.t }; }
