@@ -26,16 +26,6 @@
     wifeClap: ["Bravo mon chéri ! Je suis fière de toi !", "Mon champion ! Tu vois quand tu veux !", "Ça, c'est mon Ben !"],
     wifeSquirrel: "Même les écureuils veulent jouer avec toi, mon chéri !",
     mulligan: "Ça compte pas, j'étais pas prêt ! On est en 2026, on peut avoir une seconde chance !",
-    tv: {
-      bunker: "Et Ben s'apprête à tenter l'impossible… Silence dans la galerie.",
-      rough: "Balle dans le rough épais. Il va falloir du caractère… et des bras.",
-      water: "L'eau est là, devant lui. On retient son souffle. Les canards aussi.",
-      wind: "Le vent souffle fort. Ben mouille son doigt : signe d'une grande expérience.",
-      tree: "Un arbre sur la trajectoire. Ben a choisi de l'ignorer. Audacieux.",
-      longputt: "Un putt interminable. Statistiquement impossible… mais c'est Ben.",
-      last: "Dernier trou. Le pays tout entier retient son souffle.",
-      bonus: "Un trou secret ! Les clubs de Crans-Montana sont de retour à la maison.",
-    },
   };
   let clapI = 0;
   let negI = 0, posI = 0, wifeI = Math.floor(Math.random() * LINES.wife.length);
@@ -92,10 +82,9 @@
     swingT: 0, benPose: { club: 0.2, mood: 'happy', arms: 'club' },
     drag: null,
     putt: null,
-    speech: {}, particles: [], flakes: [],
+    speech: {}, particles: [],
     timers: [], hudMsg: '', hudMsgUntil: 0,
   };
-  for (let i = 0; i < 40; i++) G.flakes.push({ x: Math.random() * 2000, y: Math.random() * H, r: 1 + Math.random() * 2.2, v: 12 + Math.random() * 20, ph: Math.random() * 6 });
 
   function later(sec, fn) { G.timers.push({ at: G.t + sec, fn }); }
   function say(who, text, dur = 3.4, opts = {}) { if (who === 'wife') dur += 2; G.speech[who] = { text, until: G.t + dur, start: G.t, ...opts }; }
@@ -155,7 +144,7 @@
 
   function startHole(i) {
     G.hole = i; G.course = HOLES[i];
-    G.snap = null; G.tvSaid = new Set(); G.duck = null; G.sq = null; G.tv = null;
+    G.snap = null; G.duck = null; G.sq = null;
     if (i === 0) { stratPlayed = false; failPlayed = false; bunkerI = 0; }
     G.strokes = 0;
     const c = G.course;
@@ -440,32 +429,6 @@
     Sound.sfx.pop();
     later(1.2, () => { if (G.state === 'aim') G.benPose = { club: 0.2, mood: 'happy', arms: 'club' }; });
     updateHud();
-  }
-
-  // ---------- Commentateur TV ----------
-  function tvSay(key) {
-    if (G.tvSaid.has(key)) return false;
-    G.tvSaid.add(key);
-    G.tv = { text: LINES.tv[key], start: G.t, until: G.t + 4.5 };
-    return true;
-  }
-  function maybeCommentate() {
-    if (G.state !== 'aim' && G.state !== 'putt-aim') return;
-    const c = G.course;
-    if (G.state === 'putt-aim') {
-      const d = Math.hypot(G.putt.x - c.green.hole.x, G.putt.y - c.green.hole.y);
-      if (d > 7) tvSay('longputt');
-      return;
-    }
-    const b = G.ball, dir = c.flag >= b.x ? 1 : -1;
-    const ahead = (x, range) => (x - b.x) * dir > 0 && Math.abs(x - b.x) < range;
-    if (G.strokes === 0 && c.bonus && tvSay('bonus')) return;
-    if (G.strokes === 0 && G.hole === COURSES.length - 1 && tvSay('last')) return;
-    if (G.lie === 'bunker' && tvSay('bunker')) return;
-    if (G.lie === 'rough' && b.x > 0 && tvSay('rough')) return;
-    if (c.water.some(w => ahead((w.from + w.to) / 2, 130)) && Math.random() < 0.7 && tvSay('water')) return;
-    if (Math.abs(G.wind) * 3.6 >= 20 && Math.random() < 0.6 && tvSay('wind')) return;
-    if (c.trees.some(t => ahead(t.x, 45)) && Math.random() < 0.4) tvSay('tree');
   }
 
   function splash() {
@@ -776,6 +739,16 @@
     el.addEventListener('pointerup', h); el.addEventListener('click', h);
     el.addEventListener('pointerdown', e => e.stopPropagation());
   }
+  // plein écran au premier contact avec l'écran (le navigateur exige un geste de l'utilisateur)
+  function goFullscreen() {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    try {
+      const r = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
+      if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+    } catch (e) { /* iOS : pas de plein écran, tant pis */ }
+  }
+  ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, goFullscreen, true));
   onTap($('btn-open'), () => {
     Sound.init(); Sound.sfx.click(); Sound.startMusic();
     const el = document.documentElement;
@@ -945,9 +918,6 @@
     ctx.beginPath(); ctx.arc(6, -11, 4, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#f39c12'; ctx.beginPath(); ctx.moveTo(9, -11); ctx.lineTo(14, -10); ctx.lineTo(9, -9); ctx.fill();
     ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(7, -12, 0.9, 0, 7); ctx.fill();
-    // bonnet de Noël
-    ctx.fillStyle = '#e2453c'; ctx.beginPath(); ctx.moveTo(3, -14); ctx.lineTo(9, -14); ctx.lineTo(2, -21); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2, -21, 1.5, 0, 7); ctx.fill();
     ctx.restore();
   }
   function drawPine(x, gy, h, r) {
@@ -956,7 +926,6 @@
     for (let k = 0; k < 3; k++) {
       const yb = gy - h * (0.25 + k * 0.28), w = r * (1.25 - k * 0.3), ht = h * 0.45;
       ctx.fillStyle = '#2f6e3a'; ctx.beginPath(); ctx.moveTo(x - w, yb); ctx.lineTo(x, yb - ht); ctx.lineTo(x + w, yb); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - w * 0.35, yb - ht * 0.65); ctx.lineTo(x, yb - ht); ctx.lineTo(x + w * 0.35, yb - ht * 0.65); ctx.closePath(); ctx.fill();
     }
   }
   function drawSquirrel() {
@@ -991,11 +960,6 @@
     blobs.forEach(([dx, dy, k]) => { ctx.beginPath(); ctx.arc(x + dx * r, cy + dy * r, r * k, 0, 7); ctx.fill(); });
     ctx.fillStyle = '#43a047';
     ctx.beginPath(); ctx.arc(x - r * 0.25, cy - r * 0.3, r * 0.35, 0, 7); ctx.fill();
-    // boules de Noël
-    const cols = ['#e2453c', '#f2c230', '#3f86c6'];
-    [[-0.5, 0.2], [0.3, 0.45], [0.55, -0.1], [-0.1, -0.5], [0.05, 0.1]].forEach(([dx, dy], i) => {
-      ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.arc(x + dx * r, cy + dy * r, Math.max(2.5, r * 0.09), 0, 7); ctx.fill();
-    });
   }
 
   function benScreenPos() {
@@ -1134,7 +1098,7 @@
     // fond : rough rayé
     ctx.fillStyle = '#3f9a35'; ctx.fillRect(0, 0, W, H);
     for (let i = -2; i < W / 40 + 2; i++) { ctx.fillStyle = i & 1 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.04)'; ctx.fillRect(i * 40, 0, 40, H); }
-    // déco : sapins autour
+    // déco : arbres autour
     [[50, 120], [W - 50, 160], [60, H - 60], [W - 70, H - 140], [W * 0.3, 70], [W * 0.75, H - 30]].forEach(([x, y], i) => drawSapinTop(x, y, 24 + (i % 3) * 6));
     // avant-green
     const [cx, cy] = S(0, 0);
@@ -1157,13 +1121,6 @@
     // bordure bois (mini-golf)
     ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(cx, cy, gr.rx * v.k + 4, gr.ry * v.k + 4, 0, 0, 7); ctx.stroke();
     ctx.strokeStyle = '#b07a43'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(cx, cy, gr.rx * v.k + 3, gr.ry * v.k + 3, 0, 0, 7); ctx.stroke();
-    // guirlande lumineuse
-    for (let i = 0; i < 36; i++) {
-      const a = i / 36 * Math.PI * 2, on = ((i + Math.floor(G.t * 3)) % 3) === 0;
-      ctx.fillStyle = ['#e2453c', '#f2c230', '#3f86c6'][i % 3]; ctx.globalAlpha = on ? 1 : 0.45;
-      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (gr.rx * v.k + 4), cy + Math.sin(a) * (gr.ry * v.k + 4), on ? 3.5 : 2.5, 0, 7); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
     // obstacles
     gr.obstacles.forEach(o => {
       if (o.type === 'circle') {
@@ -1235,13 +1192,10 @@
   }
   function drawSapinTop(x, y, r) {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(x + 4, y + 5, r, 0, 7); ctx.fill();
-    [[1, '#1b5e20'], [0.75, '#2e7d32'], [0.48, '#43a047']].forEach(([k, col]) => {
-      ctx.fillStyle = col; ctx.beginPath();
-      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + k, rr = r * k * (i & 1 ? 0.78 : 1); ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-      ctx.closePath(); ctx.fill();
-    });
-    ['#e2453c', '#f2c230', '#3f86c6', '#fff'].forEach((c, i) => { const a = i * 1.7 + 0.4; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, Math.max(2, r * 0.12), 0, 7); ctx.fill(); });
-    ctx.fillStyle = '#f2c230'; star(x, y, r * 0.25);
+    // arbre vu de dessus : feuillage rond en touffes
+    ctx.fillStyle = '#2e7d32';
+    [[0, 0, 1], [-0.45, -0.3, 0.6], [0.45, -0.25, 0.6], [0.4, 0.4, 0.55], [-0.4, 0.4, 0.55]].forEach(([dx, dy, k]) => { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, r * k, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#43a047'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.45, 0, 7); ctx.fill();
   }
   function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i & 1 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
   function drawGnome(x, y, r) {
@@ -1264,55 +1218,19 @@
     Chars.drawBen(ctx, bx, H - 40, 2.05, 1, { arms: 'thumb', mood: 'happy', t: G.t });
   }
   function drawEnd() {
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16324f'); g.addColorStop(1, '#2d5f86');
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6ec3f4'); g.addColorStop(1, '#d9f2ff');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, H - 40, W, 40);
-    drawSapinTop(60, H - 60, 0);
+    ctx.fillStyle = '#5cc04a'; ctx.fillRect(0, H - 40, W, 40);
     Chars.drawBen(ctx, 60, H - 30, 1.05, 1, { arms: 'up', mood: 'happy', t: G.t });
     Chars.drawWife(ctx, W - 55, H + 10, 1.0, G.t, true);
   }
 
-  function drawSnow(dt) {
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    G.flakes.forEach(f => {
-      f.y += f.v * dt; f.x += Math.sin(G.t + f.ph) * 10 * dt;
-      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
-      ctx.beginPath(); ctx.arc(f.x % W, f.y, f.r, 0, 7); ctx.fill();
-    });
-  }
   function drawScreenParticles() {
     G.particles.forEach(p => {
       if (p.sx === undefined) return;
       ctx.save(); ctx.translate(p.sx, p.sy); ctx.rotate(p.spin); ctx.globalAlpha = Math.min(1, p.life);
       ctx.fillStyle = p.col; ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore();
     });
-  }
-
-  function drawTV() {
-    const tv = G.tv;
-    if (!tv || G.t > tv.until + 0.4 || G.state === 'video' || G.state === 'result') return;
-    const inA = Math.min(1, (G.t - tv.start) * 4), out = Math.max(0, Math.min(1, (tv.until + 0.4 - G.t) / 0.4));
-    const k = Math.min(inA, out), ease = 1 - Math.pow(1 - k, 3);
-    ctx.save();
-    ctx.font = 'italic bold 15px "Baloo 2", sans-serif';
-    const maxW = Math.min(W * 0.62, 470);
-    const words = tv.text.split(' '); const lines = []; let cur = '';
-    words.forEach(w => { const t2 = cur ? cur + ' ' + w : w; if (ctx.measureText(t2).width > maxW - 24 && cur) { lines.push(cur); cur = w; } else cur = t2; });
-    if (cur) lines.push(cur);
-    const bw = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 28), bh = lines.length * 18 + 14;
-    const x = W / 2 - bw / 2 + (1 - ease) * -40, y = 86;
-    ctx.globalAlpha = ease;
-    ctx.fillStyle = 'rgba(14,30,70,.9)'; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 8); ctx.fill();
-    ctx.fillStyle = '#f2c230'; ctx.fillRect(x, y + 4, 4, bh - 8);
-    // étiquette "EN DIRECT"
-    ctx.font = '11px "Luckiest Guy", sans-serif';
-    const tag = '🎙 EN DIRECT · LE COMMENTATEUR', tw = ctx.measureText(tag).width + 16;
-    ctx.fillStyle = '#e2453c'; ctx.beginPath(); ctx.roundRect(x + 8, y - 10, tw, 18, 4); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(tag, x + 16, y - 1);
-    if (Math.floor(G.t * 2) % 2) { ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(x + tw + 16, y - 1, 3.5, 0, 7); ctx.fill(); }
-    ctx.font = 'italic bold 15px "Baloo 2", sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    lines.forEach((l, i) => ctx.fillText(l, x + bw / 2 + 2, y + 9 + i * 18));
-    ctx.restore();
   }
 
   function drawShout() {
@@ -1372,11 +1290,6 @@
     if (G.state === 'flight') stepFlight(rdt * 1.7);
     if (G.state === 'putt-roll') stepPutt(rdt * 1.25);
     if (G.state === 'squirrel') stepSquirrel(rdt);
-    // nouveau coup à jouer : le commentateur intervient parfois
-    if (G.state !== G.prevState) {
-      if ((G.state === 'aim' || G.state === 'putt-aim') && G.tvSaid) later(0.9, maybeCommentate);
-      G.prevState = G.state;
-    }
     $('btn-mulligan').classList.toggle('hidden', !canMulligan());
     stepParticles(rdt);
     if (G.course && G.state !== 'title') updateCamera(rdt);
@@ -1388,9 +1301,7 @@
     else if (G.putt) drawGreen();
     else drawApproach(rdt);
     if (G.state !== 'title' && G.state !== 'end') drawSkyTint();
-    drawSnow(rdt);
     if (G.state !== 'title' && G.state !== 'end') drawWifePanel();
-    drawTV();
     drawShout();
     drawScreenParticles();
     if (G.state !== 'title') { if (Math.floor(G.t * 10) !== Math.floor((G.t - rdt) * 10)) updateHud(); }
@@ -1400,5 +1311,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, tvSay, duckFetch };
+  window.__ben = { shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
 })();
