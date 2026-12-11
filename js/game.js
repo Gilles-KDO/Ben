@@ -141,6 +141,10 @@
 
   // ---------- Démarrage / trous ----------
   const HOLES = [...COURSES, BONUS_COURSE];
+  // Version de test (lien avec ?bonus=1) : le trou bonus s'ouvre même sans finir sous le par.
+  // ?bonus=direct : on démarre directement sur le trou bonus. Sans paramètre : règle normale.
+  const BONUS_PARAM = new URLSearchParams(location.search).get('bonus');
+  const TEST_BONUS = !!BONUS_PARAM;
   const holeTitle = i => HOLES[i].bonus ? 'Trou bonus secret' : `Trou ${i + 1} / ${COURSES.length}`;
   function startGame() {
     G.hole = 0; G.scores = [];
@@ -149,7 +153,7 @@
     $('screen-title').classList.add('hidden');
     $('screen-end').classList.add('hidden');
     $('screen-xmas').classList.add('hidden');
-    startHole(0);
+    startHole(BONUS_PARAM === 'direct' ? COURSES.length : 0);
   }
 
   function startHole(i) {
@@ -637,7 +641,7 @@
       ? ['Faut-il prévenir la Ryder Cup ?', 'Ben, la légende continue.', 'Propre. Très propre.']
       : ['Ça arrive aux meilleurs. Si si.', 'On dira que c\'était le vent.', 'Le parcours était mal rangé.'];
     // après le 3e trou : trou bonus secret si Ben est sous le par
-    const unlock = G.hole === COURSES.length - 1 && totalVsPar() < 0;
+    const unlock = G.hole === COURSES.length - 1 && (totalVsPar() < 0 || TEST_BONUS);
     const isLast = c.bonus || (G.hole === COURSES.length - 1 && !unlock);
     updateHud();
     later(1.2, () => showCard(`
