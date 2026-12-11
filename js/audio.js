@@ -81,6 +81,8 @@ const Sound = (() => {
     },
     pop() { tone(600, 0.08, { vol: 0.25, f1: 1200 }); },
     click() { tone(1000, 0.03, { type: 'square', vol: 0.08 }); },
+    quack() { [0, 0.22].forEach(d => tone(520, 0.13, { type: 'sawtooth', vol: 0.1, f1: 330, delay: d })); },
+    squeak() { [0, 0.09, 0.18].forEach(d => tone(1900, 0.06, { type: 'triangle', vol: 0.12, f1: 2600, delay: d })); },
   };
 
   // --- Musique : petit jazz "club-house" composé et synthétisé ici (aucun droit à payer) ---

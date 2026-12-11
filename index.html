@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Luckiest+Guy&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -26,6 +26,7 @@
     <div id="hud-strokes">Coups : 0</div>
     <div id="hud-total">Total : E</div>
   </div>
+  <button id="btn-mulligan" class="mull-btn hidden">↺ Mulligan<small>1 seul par partie</small></button>
   <div class="hud-buttons">
     <button id="btn-music" class="icon-btn" aria-label="Musique">♪</button>
     <button id="btn-sound" class="icon-btn" aria-label="Bruitages">🔊</button>
@@ -66,6 +67,8 @@
       <h2>Carte de score</h2>
       <table id="scorecard"></table>
       <div id="end-verdict"></div>
+      <div id="trophy"></div>
+      <div id="best"></div>
     </div>
     <button id="btn-next-xmas" class="big-btn small">Suite</button>
   </div>
@@ -97,9 +100,9 @@
   <p>Tourne ton téléphone en mode paysage, Herr Benjamin !</p>
 </div>
 
-<script src="js/audio.js?v=9"></script>
-<script src="js/characters.js?v=9"></script>
-<script src="js/courses.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/characters.js?v=10"></script>
+<script src="js/courses.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
 </body>
 </html>

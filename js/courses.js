@@ -7,6 +7,7 @@ const COURSES = [
     name: 'Golf de Verrières-le-Buisson',
     tagline: 'Le trou de la maison. Pas d\'excuse, Ben : tu joues à domicile.',
     par: 3, length: 150,
+    sky: 'morning',
     wind: [0, 3],
     terrain: [[-40, 2], [0, 2], [8, 2], [20, 0.5], [60, 0], [100, 1], [130, 2.5], [140, 3], [170, 3], [185, 1.5], [230, 0]],
     zones: [
@@ -29,6 +30,7 @@ const COURSES = [
     name: 'Golf National · L\'Albatros',
     tagline: 'Saint-Quentin-en-Yvelines, le parcours de la Ryder Cup 2018. Et son célèbre plan d\'eau devant le green…',
     par: 4, length: 300,
+    sky: 'afternoon',
     wind: [2, 6],
     terrain: [[-40, 1], [0, 1], [10, 1], [40, 0], [120, 1.5], [170, 0.5], [205, 0.5], [212, -3], [250, -3], [256, 1.2], [265, 1.5], [300, 1.8], [320, 0.5], [360, 0]],
     zones: [
@@ -54,6 +56,7 @@ const COURSES = [
     name: 'Golf de Saint-Nom-la-Bretèche',
     tagline: 'L\'ancien temple du Trophée Lancôme. Des arbres, un ruisseau… et un par 5 pour finir en beauté.',
     par: 5, length: 400,
+    sky: 'sunset',
     wind: [3, 8],
     terrain: [[-40, 3], [0, 3], [10, 3], [30, 1.5], [100, 0], [160, 2], [230, 2.5], [258, 1], [262, -2], [282, -2], [286, 1], [320, 2], [345, 3], [390, 3.2], [405, 1.5], [460, 0]],
     zones: [
@@ -76,3 +79,29 @@ const COURSES = [
     },
   },
 ];
+
+// Trou bonus secret : débloqué seulement si Ben finit les 3 trous sous le par.
+const BONUS_COURSE = {
+  name: 'Trou secret · Crans-Montana',
+  tagline: 'Débloqué parce que tu as fini sous le par ! Tes clubs connaissent déjà le chemin : ils ont fait 2ième ici.',
+  par: 3, length: 175, bonus: true,
+  sky: 'alps',
+  wind: [1, 5],
+  terrain: [[-40, 4], [0, 4], [10, 4], [35, 2], [80, 1], [120, 2.5], [150, 5], [158, 6], [190, 6], [205, 3], [250, 1]],
+  zones: [
+    { from: -40, to: -5, type: 'rough' },
+    { from: 60, to: 75, type: 'rough' },
+    { from: 140, to: 154, type: 'bunker' },
+    { from: 157, to: 189, type: 'green' },
+    { from: 189, to: 215, type: 'rough' },
+  ],
+  water: [{ from: 95, to: 118, level: 1.6 }],
+  trees: [{ x: 50, h: 11, r: 5, sapin: true }, { x: 200, h: 12, r: 5, sapin: true }, { x: -22, h: 10, r: 5, sapin: true }],
+  flag: 174, ob: 215,
+  green: {
+    rx: 9, ry: 6, hole: { x: -3, y: 1 }, slope: { x: 0.15, y: -0.1 },
+    obstacles: [
+      { type: 'circle', x: 2.5, y: -1.2, r: 0.7, deco: 'sapin' },
+    ],
+  },
+};
