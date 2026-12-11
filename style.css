@@ -112,7 +112,7 @@ table#scorecard { border-collapse: collapse; margin: 0 auto; font-size: clamp(12
 .tilt-l { transform: rotate(-4deg); }
 #screen-splash, #screen-xmas { background: radial-gradient(circle at 30% 30%, #7cc8f2, #2f7fb8); }
 .splash-wrap { display: flex; gap: 26px; align-items: center; }
-.splash-card { background: #1f7a35; color: #fff; border-radius: 22px; border: 5px solid #fff; box-shadow: 0 8px 0 rgba(0,0,0,.25); padding: 12px 20px; text-align: center; max-width: 340px; }
+.splash-card { background: #1f7a35; color: #fff; border-radius: 22px; border: 5px solid #fff; box-shadow: 0 8px 0 rgba(0,0,0,.25); padding: 12px 20px; text-align: center; max-width: 390px; }
 .splash-card h2 { font-family: "Luckiest Guy", sans-serif; font-weight: 400; margin: 0 0 4px; font-size: clamp(24px, 7vh, 34px); text-shadow: 2px 2px 0 #0f4a1f; }
 .splash-card p { margin: 4px 0; font-weight: 700; font-size: clamp(14px, 4vh, 18px); line-height: 1.25; }
 .splash-card .sign, .xmas-card .sign { font-family: "Luckiest Guy", sans-serif; font-size: 22px; text-align: right; margin-right: 6px; }
