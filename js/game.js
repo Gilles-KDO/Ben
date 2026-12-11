@@ -18,6 +18,8 @@
       "Adeline croit en toi, mon Ben !",
       "Allez Ben, montre-leur qui c'est le patron !",
     ],
+    // la 1re fois, cette réplique est remplacée par la vidéo assets/stratege.mp4 ; ensuite elle revient dans la bulle d'Adeline
+    wifeStrat: "Ce n'est pas la stratégie qui m'inquiète, c'est le stratège !",
     wifeBunker: "C'est juste une grande plage, mon chéri ! Tape sous la balle !",
     wifeWater: "Bon… au moins la balle a pris un bain !",
     wifeGreen: "Sur le green ! Doucement maintenant…",
@@ -26,6 +28,31 @@
   const nextNeg = () => LINES.neg[negI++ % LINES.neg.length];
   const nextPos = () => LINES.pos[posI++ % LINES.pos.length];
   const nextWife = () => LINES.wife[wifeI++ % LINES.wife.length];
+  // mauvais coup (bunker / hors-limites) : la 1re fois de la partie, vidéo du stratège ;
+  // ensuite Adeline dit la phrase dans sa bulle (en alternance avec sa réplique bunker)
+  let stratPlayed = false, bunkerI = 0;
+  function badShotWife(kind) {
+    if (!stratPlayed) { stratPlayed = true; playStratVideo(); return; }
+    if (kind === 'bunker' && bunkerI++ % 2 === 0) say('wife', LINES.wifeBunker);
+    else say('wife', LINES.wifeStrat);
+  }
+  function playStratVideo() {
+    const wrap = $('strat-wrap'), v = $('strat-video');
+    // la vidéo couvre tout l'écran (et bloque les touches) ; le jeu continue derrière
+    wrap.classList.remove('hidden');
+    Sound.duck(true);
+    v.currentTime = 0; v.muted = false;
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      v.pause(); wrap.classList.add('hidden'); Sound.duck(false);
+      v.onended = v.onerror = null;
+    };
+    v.onended = finish; v.onerror = finish;
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(finish); });
+    later(20, finish);
+  }
 
   // ---------- Écran / repère logique ----------
   const H = 450; let W = 800, SCALE = 1, DPR = 1;
@@ -106,6 +133,7 @@
 
   function startHole(i) {
     G.hole = i; G.course = COURSES[i];
+    if (i === 0) { stratPlayed = false; bunkerI = 0; }
     G.strokes = 0;
     const c = G.course;
     G.wind = +(c.wind[0] + Math.random() * (c.wind[1] - c.wind[0])).toFixed(1) * (Math.random() < 0.5 ? -1 : 1);
@@ -269,7 +297,7 @@
     }
     G.benPose = { club: 2.4, mood: surf === 'bunker' || surf === 'rough' ? 'sad' : 'happy', arms: 'club' };
     hudMsg(LIE[surf] ? LIE[surf].label : '');
-    if (surf === 'bunker') later(0.6, () => say('wife', LINES.wifeBunker));
+    if (surf === 'bunker') later(0.6, () => badShotWife('bunker'));
     later(1.2, () => {
       if (G.strokes >= 10) return pickUp();
       G.facing = G.course.flag >= b.x ? 1 : -1;
@@ -312,6 +340,7 @@
     G.benPose = { arms: 'head', mood: 'sad' };
     later(0.4, () => shout(nextNeg(), 3.8));
     later(3.6, penaltyReturn);
+    later(4.0, () => badShotWife('ob'));
   }
 
   function splash() {
@@ -452,8 +481,8 @@
         updateHud();
         later(0.7, () => {
           if (G.strokes >= 10) return pickUp();
-          if (Math.random() < 0.45) say('wife', nextWife());
           G.state = 'putt-aim';
+          if (Math.random() < 0.45) say('wife', nextWife());
         });
         return;
       }
