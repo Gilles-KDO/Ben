@@ -30,7 +30,7 @@
   const nextWife = () => LINES.wife[wifeI++ % LINES.wife.length];
   // mauvais coup (bunker / hors-limites) : la 1re fois de la partie, vidéo du stratège ;
   // ensuite Adeline dit la phrase dans sa bulle (en alternance avec sa réplique bunker)
-  let stratPlayed = false, bunkerI = 0;
+  let stratPlayed = false, failPlayed = false, bunkerI = 0;
   function badShotWife(kind) {
     if (!stratPlayed) { stratPlayed = true; playStratVideo(); return; }
     if (kind === 'bunker' && bunkerI++ % 2 === 0) say('wife', LINES.wifeBunker);
@@ -133,7 +133,7 @@
 
   function startHole(i) {
     G.hole = i; G.course = COURSES[i];
-    if (i === 0) { stratPlayed = false; bunkerI = 0; }
+    if (i === 0) { stratPlayed = false; failPlayed = false; bunkerI = 0; }
     G.strokes = 0;
     const c = G.course;
     G.wind = +(c.wind[0] + Math.random() * (c.wind[1] - c.wind[0])).toFixed(1) * (Math.random() < 0.5 ? -1 : 1);
@@ -350,7 +350,12 @@
     for (let i = 0; i < 26; i++) G.particles.push({ wx: b.x, wy: b.y, vx: (Math.random() - 0.5) * 10, vy: 4 + Math.random() * 9, life: 1.2, col: i % 3 ? '#7fd0ff' : '#fff', r: 2 + Math.random() * 2.5 });
     G.benPose = { arms: 'head', mood: 'wow' };
     hudMsg('PLOUF !', 3);
-    later(1.3, playFailVideo);
+    // vidéo seulement au 1er plouf de la partie ; ensuite, simple commentaire d'Adeline
+    if (!failPlayed) { failPlayed = true; later(1.3, playFailVideo); }
+    else later(1.3, () => {
+      penaltyReturn(true);
+      if (!G.speech.wife || G.speech.wife.until < G.t) later(0.4, () => say('wife', LINES.wifeWater));
+    });
   }
 
   function playFailVideo() {
