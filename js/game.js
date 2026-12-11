@@ -9,14 +9,20 @@
   const LINES = {
     neg: ["La piquette Jack, t'es mauvaiiis !", "On est en 2026 Herr Benjamin, on peut avoir une seconde chance !"],
     pos: ["La vache, et j'ai pas forcé hein ! Je suis allé pépère !! Ca c'est mes clubs. Ils ont fait 2ième à Crans-Montana ces clubs là !!"],
+    // encouragements (départ, avant un coup) : toujours positifs
     wife: [
       "Allez mon champion, tu vas l'avoir !",
       "Respire, détends les épaules… et tape !",
-      "Je t'aime même quand tu slices, mon chéri !",
       "Tiger Woods n'a qu'à bien se tenir !",
-      "Pas grave ! Le prochain sera le bon !",
       "Adeline croit en toi, mon Ben !",
       "Allez Ben, montre-leur qui c'est le patron !",
+      "Tu as le swing du jour, je le sens !",
+      "Vas-y mon chéri, celui-là est pour moi !",
+    ],
+    // consolations : seulement après un mauvais coup
+    wifeConsole: [
+      "Pas grave ! Le prochain sera le bon !",
+      "Je t'aime même quand tu slices, mon chéri !",
     ],
     // la 1re fois, cette réplique est remplacée par la vidéo assets/stratege.mp4 ; ensuite elle revient dans la bulle d'Adeline
     wifeStrat: "Ce n'est pas la stratégie qui m'inquiète, c'est le stratège !",
@@ -32,6 +38,8 @@
   const nextNeg = () => LINES.neg[negI++ % LINES.neg.length];
   const nextPos = () => LINES.pos[posI++ % LINES.pos.length];
   const nextWife = () => LINES.wife[wifeI++ % LINES.wife.length];
+  let consoleI = 0;
+  const nextConsole = () => LINES.wifeConsole[consoleI++ % LINES.wifeConsole.length];
   // mauvais coup (bunker / hors-limites) : la 1re fois de la partie, vidéo du stratège ;
   // ensuite Adeline dit la phrase dans sa bulle (en alternance avec sa réplique bunker)
   let stratPlayed = false, failPlayed = false, bunkerI = 0;
@@ -316,6 +324,7 @@
     hudMsg(LIE[surf] ? LIE[surf].label : '');
     if (surf === 'bunker') { G.stats.bunkers++; later(0.6, () => badShotWife('bunker')); }
     if ((surf === 'bunker' || surf === 'rough') && G.snap) G.snap.bad = true;
+    if (surf === 'rough' && G.ball.x > 0 && Math.random() < 0.6) later(0.6, () => say('wife', nextConsole()));
     later(1.2, () => {
       if (G.strokes >= 10) return pickUp();
       G.facing = G.course.flag >= b.x ? 1 : -1;
@@ -834,7 +843,12 @@
     for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, hz - 40 - Math.sin((x + off * 0.2) / 140) * 22 - Math.sin((x + off * 0.2) / 53) * 8);
     ctx.lineTo(W, H); ctx.fill();
     if (G.course && G.course.sky === 'alps') drawAlps(off, hz);
-    else drawEiffel(((W * 0.75 - off * 0.2) % (W + 400) + W + 400) % (W + 400) - 100, hz - 50, 0.55);
+    else {
+      // la tour Eiffel est posée sur la colline du fond (et non plus à hauteur fixe)
+      const ex = ((W * 0.75 - off * 0.2) % (W + 400) + W + 400) % (W + 400) - 100;
+      const hillY = x => hz - 40 - Math.sin((x + off * 0.2) / 140) * 22 - Math.sin((x + off * 0.2) / 53) * 8;
+      drawEiffel(ex, Math.max(hillY(ex - 12), hillY(ex), hillY(ex + 12)) + 4, 0.55);
+    }
     ctx.fillStyle = '#7fc06a';
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, hz - Math.sin((x + off * 0.4) / 90) * 16);
