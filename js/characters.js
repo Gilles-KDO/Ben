@@ -23,13 +23,25 @@ const Chars = (() => {
   }
 
   // ---------- BEN ----------
-  // pose : { club: angle (rad, 0 = club vers le bas, + = vers l'avant), mood: 'happy'|'sad'|'wow', arms: 'club'|'up'|'head'|'thumb', t }
+  // pose : { club: angle (rad, 0 = club vers le bas, + = vers l'avant), mood: 'happy'|'sad'|'wow', arms: 'club'|'up'|'head'|'thumb'|'throw', t,
+  //          jump: saute de joie, capT: secondes depuis qu'il a jeté sa casquette (undefined = casquette sur la tête) }
   function drawBen(ctx, x, y, s, facing = 1, pose = {}) {
     const t = pose.t || 0;
     const mood = pose.mood || 'happy';
     ctx.save();
     ctx.translate(x, y); ctx.scale(s * facing, s);
-    const bob = pose.arms === 'up' ? Math.abs(Math.sin(t * 8)) * -6 : 0;
+    const bob = pose.jump ? -Math.abs(Math.sin(t * 6.5)) * 22 : pose.arms === 'up' ? Math.abs(Math.sin(t * 8)) * -6 : 0;
+    // casquette jetée (dessinée avant le saut : elle reste au sol)
+    const capT = pose.capT;
+    if (capT !== undefined) {
+      const u = Math.min(1, capT / 0.9);
+      const cx = 1 + 55 * u, cy = -106 + 100 * u - 140 * u * (1 - u);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(u * Math.PI * 2);
+      drawCap(ctx, 0.8);
+      ctx.restore();
+    }
+    // ombre fixe au sol pendant le saut
+    if (pose.jump) ell(ctx, 0, 1, 20 + bob * 0.3, 4, 'rgba(0,0,0,.18)');
     ctx.translate(0, bob);
 
     // ombre
@@ -84,6 +96,11 @@ const Chars = (() => {
       arm(ctx, shR[0], shR[1], 34 - w, -120, '#fbfbfb');
       // club brandi
       line(ctx, 34 - w, -120, 46 - w, -160, 3, '#333'); line(ctx, 34 - w, -120, 46 - w, -160, 1.5, '#c9ced6');
+    } else if (arms === 'throw') {
+      // bras qui vient de lancer la casquette
+      const u = Math.min(1, (capT || 0) / 0.35);
+      arm(ctx, shL[0], shL[1], -16, -32, '#fbfbfb');
+      arm(ctx, shR[0], shR[1], 10 + 18 * u, -108 + 40 * u, '#fbfbfb');
     } else if (arms === 'head') {
       arm(ctx, shL[0], shL[1], -18, -108, '#fbfbfb');
       arm(ctx, shR[0], shR[1], 20, -110, '#fbfbfb');
@@ -95,12 +112,24 @@ const Chars = (() => {
       ctx.beginPath(); ctx.roundRect(22.5, -77, 3.5, 9, 2); ctx.fill(); ctx.stroke();
     }
 
-    drawBenHead(ctx, 0, -84, mood, t, arms === 'head');
+    drawBenHead(ctx, 0, -84, mood, t, arms === 'head', capT !== undefined);
     if (arms === 'head') { ell(ctx, -18, -108, 5, 5, SKIN, OUT, 1.5); ell(ctx, 20, -110, 5, 5, SKIN, OUT, 1.5); }
     ctx.restore();
   }
 
-  function drawBenHead(ctx, hx, hy, mood, t, handsOnHead) {
+  // casquette blanche de Ben (repère : centre de la calotte)
+  function drawCap(ctx, k = 1) {
+    ctx.save(); ctx.scale(k, k); ctx.translate(-1, 20);
+    ctx.fillStyle = '#f7f7f7'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-19, -9); ctx.quadraticCurveTo(-20, -32, 1, -33); ctx.quadraticCurveTo(21, -32, 22, -12);
+    ctx.quadraticCurveTo(2, -16, -19, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ececec';
+    ctx.beginPath(); ctx.moveTo(14, -14); ctx.quadraticCurveTo(30, -15, 37, -9); ctx.quadraticCurveTo(28, -6, 16, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBenHead(ctx, hx, hy, mood, t, handsOnHead, capless) {
     ctx.save(); ctx.translate(hx, hy);
     // cou
     ctx.fillStyle = SKIN; ctx.fillRect(-5, 14, 10, 10);
@@ -157,6 +186,14 @@ const Chars = (() => {
     } else {
       ell(ctx, 12, 18, 3.5, 4.5, '#7a2a22', OUT, 2);
     }
+    if (capless) {
+      // sans casquette : cheveux gris courts sur le dessus
+      ctx.fillStyle = '#7a756e'; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-16, -8); ctx.quadraticCurveTo(-18, -26, 1, -27); ctx.quadraticCurveTo(19, -26, 20, -11); ctx.quadraticCurveTo(4, -15, -16, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#5c5852'; ctx.lineWidth = 1;
+      [[-8, -22], [0, -24], [8, -22]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + 3, b + 6); ctx.stroke(); });
+    }
+    if (!capless) {
     // casquette blanche
     ctx.fillStyle = '#f7f7f7'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -173,6 +210,7 @@ const Chars = (() => {
     ctx.beginPath(); ctx.moveTo(14, -14); ctx.quadraticCurveTo(30, -15, 37, -9); ctx.quadraticCurveTo(28, -6, 16, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
     // bouton
     ell(ctx, 1, -33, 2.4, 1.4, '#eee', OUT, 1.2);
+    }
     // gouttes de sueur si triste
     if (mood === 'sad') {
       ctx.fillStyle = '#7fd0ff';
@@ -184,7 +222,7 @@ const Chars = (() => {
 
   // ---------- SA FEMME ----------
   // buste (pour le panneau d'encouragements), tourné vers la droite
-  function drawWife(ctx, x, y, s, t = 0, cheer = true) {
+  function drawWife(ctx, x, y, s, t = 0, cheer = true, clap = false) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     const HAIR = '#e6c47c', HAIR_D = '#c9a55c';
     // cheveux tirés en arrière : petite queue de cheval basse sur la nuque + mèches folles
@@ -208,6 +246,7 @@ const Chars = (() => {
     // collier
     ctx.strokeStyle = '#b89a5a'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(1, -30, 9, 0.2, Math.PI - 0.2); ctx.stroke();
+    if (!clap) {
     // bras qui encourage
     const w = cheer ? Math.sin(t * 9) * 0.35 : 0;
     ctx.save(); ctx.translate(22, -16); ctx.rotate(-1.9 + w);
@@ -215,6 +254,7 @@ const Chars = (() => {
     line(ctx, 0, 0, 10, 0, 11, OUT); line(ctx, 0, 0, 10, 0, 8.5, '#fbfbf7');
     ell(ctx, 32, 0, 5, 5, SKIN, OUT, 1.5);
     ctx.restore();
+    }
     // cou
     ctx.fillStyle = SKIN; ctx.fillRect(-4, -38, 9, 12);
     // tête
@@ -255,6 +295,15 @@ const Chars = (() => {
     ctx.fillStyle = '#e9edf1';
     ctx.beginPath(); ctx.moveTo(-14, -9); ctx.quadraticCurveTo(1, -16, 24, -9); ctx.quadraticCurveTo(26, -3, 18, -3); ctx.quadraticCurveTo(1, -7, -12, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
+    if (clap) {
+      // elle applaudit : les deux mains se rejoignent devant elle, à hauteur du visage
+      const gap = 2 + Math.abs(Math.sin(t * 11)) * 10;
+      [[-16, -20, 30 - gap, -44], [22, -20, 30 + gap, -46]].forEach(([sx, sy, hx, hy]) => {
+        line(ctx, sx, sy, hx, hy, 9, OUT); line(ctx, sx, sy, hx, hy, 6.5, SKIN);
+        ell(ctx, hx, hy, 5, 6.5, SKIN, OUT, 1.5);
+      });
+      if (gap < 5) { ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 2.2; [[36, -54, 42, -60], [30, -58, 31, -66], [40, -44, 48, -45]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }); }
+    }
     ctx.restore();
   }
 
