@@ -137,5 +137,6 @@ table#scorecard { border-collapse: collapse; margin: 0 auto; font-size: clamp(12
 #scorecard tr.bonus td { background: #efe6ff; }
 #scorecard tr.bonus small { font-weight: 600; color: #666; }
 #rotate small { display: block; margin-top: 14px; font-size: 15px; font-weight: 700; opacity: .9; }
-.gift { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: clamp(44px, 14vh, 68px); height: auto; transform: rotate(8deg); filter: drop-shadow(0 4px 0 rgba(0,0,0,.25)); animation: giftbob 2.4s ease-in-out infinite; }
+.splash-card { position: relative; }
+.gift { position: absolute; top: -34px; right: -30px; width: clamp(60px, 19vh, 86px); height: auto; transform: rotate(8deg); filter: drop-shadow(0 4px 0 rgba(0,0,0,.25)); animation: giftbob 2.4s ease-in-out infinite; }
 @keyframes giftbob { 0%,100% { transform: rotate(8deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-4px); } }
