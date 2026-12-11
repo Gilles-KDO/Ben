@@ -187,11 +187,22 @@ const Chars = (() => {
       ell(ctx, 12, 18, 3.5, 4.5, '#7a2a22', OUT, 2);
     }
     if (capless) {
-      // sans casquette : cheveux gris courts sur le dessus
-      ctx.fillStyle = '#7a756e'; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-16, -8); ctx.quadraticCurveTo(-18, -26, 1, -27); ctx.quadraticCurveTo(19, -26, 20, -11); ctx.quadraticCurveTo(4, -15, -16, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#5c5852'; ctx.lineWidth = 1;
-      [[-8, -22], [0, -24], [8, -22]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + 3, b + 6); ctx.stroke(); });
+      // sans casquette : front dégagé, cheveux gris coupés court (comme sur la photo)
+      ctx.fillStyle = SKIN; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-15, -11); ctx.quadraticCurveTo(-17, -33, 2, -34); ctx.quadraticCurveTo(21, -33, 20, -11); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-14.5, -11); ctx.quadraticCurveTo(-17, -33, 2, -34); ctx.quadraticCurveTo(21, -33, 19.5, -11); ctx.stroke();
+      // cheveux : du haut du crâne vers la nuque, ligne frontale haute
+      ctx.fillStyle = '#8d8880'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-15.5, -8); ctx.quadraticCurveTo(-18.5, -33, 2, -35.5); ctx.quadraticCurveTo(17, -35, 19.5, -25);
+      ctx.quadraticCurveTo(12, -29, 4, -27.5); ctx.quadraticCurveTo(-4, -26, -8, -18); ctx.quadraticCurveTo(-10, -12, -11, -7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // texture coupe courte
+      ctx.strokeStyle = '#6d6862'; ctx.lineWidth = 1; ctx.lineCap = 'round';
+      [[-12, -24, -9, -22], [-6, -30, -3, -28], [2, -32, 5, -30], [9, -32, 12, -30], [-13, -16, -11, -14]].forEach(([x1, y1, x2, y2]) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); });
+      // petites rides du front (il est contrarié)
+      ctx.strokeStyle = 'rgba(160,100,70,.6)'; ctx.lineWidth = 1;
+      [-18, -14].forEach(y => { ctx.beginPath(); ctx.moveTo(3, y); ctx.quadraticCurveTo(10, y - 1.5, 16, y); ctx.stroke(); });
     }
     if (!capless) {
     // casquette blanche
