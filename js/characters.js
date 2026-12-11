@@ -249,10 +249,10 @@ const Chars = (() => {
     ctx.beginPath(); ctx.moveTo(-3, 13); ctx.quadraticCurveTo(2, 19, 8, 13); ctx.quadraticCurveTo(2, 15, -3, 13); ctx.fill(); ctx.stroke();
     // boucle d'oreille
     ell(ctx, -15.5, 10.5, 1.5, 1.5, '#e8d18a'); ell(ctx, 17.5, 10.5, 1.5, 1.5, '#e8d18a');
-    // casquette gris clair
-    ctx.fillStyle = '#b4c0cd'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
+    // casquette blanche
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUT; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(-18, -6); ctx.quadraticCurveTo(-18, -30, 1, -30); ctx.quadraticCurveTo(20, -30, 20, -6); ctx.quadraticCurveTo(1, -12, -18, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#41505f';
+    ctx.fillStyle = '#e9edf1';
     ctx.beginPath(); ctx.moveTo(-14, -9); ctx.quadraticCurveTo(1, -16, 24, -9); ctx.quadraticCurveTo(26, -3, 18, -3); ctx.quadraticCurveTo(1, -7, -12, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
     ctx.restore();

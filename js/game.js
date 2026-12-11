@@ -8,7 +8,7 @@
   // ---------- Répliques ----------
   const LINES = {
     neg: ["La piquette Jack, t'es mauvaiiis !", "On est en 2026 Herr Benjamin, on peut avoir une seconde chance !"],
-    pos: ["La vache, et j'ai pas forcé hein ! Je suis allé pépère !!", "Ca c'est mes clubs. Ils ont fait 2ième à Crans-Montana ces clubs là !!"],
+    pos: ["La vache, et j'ai pas forcé hein ! Je suis allé pépère !! Ca c'est mes clubs. Ils ont fait 2ième à Crans-Montana ces clubs là !!"],
     wife: [
       "Allez mon champion, tu vas l'avoir !",
       "Respire, détends les épaules… et tape !",
@@ -57,7 +57,7 @@
   for (let i = 0; i < 40; i++) G.flakes.push({ x: Math.random() * 2000, y: Math.random() * H, r: 1 + Math.random() * 2.2, v: 12 + Math.random() * 20, ph: Math.random() * 6 });
 
   function later(sec, fn) { G.timers.push({ at: G.t + sec, fn }); }
-  function say(who, text, dur = 3.4) { G.speech[who] = { text, until: G.t + dur, start: G.t }; }
+  function say(who, text, dur = 3.4) { if (who === 'wife') dur += 2; G.speech[who] = { text, until: G.t + dur, start: G.t }; }
   // message adressé à Ben (bannière bien visible)
   function shout(text, dur = 4) { G.shout = { text, until: G.t + dur, start: G.t }; }
   function hudMsg(text, dur = 2.5) { G.hudMsg = text; G.hudMsgUntil = G.t + dur; }
@@ -493,18 +493,19 @@
 
     G.state = 'result';
     G.benPose = good ? { arms: 'up', mood: 'happy' } : { arms: 'head', mood: 'sad' };
-    if (good) say('ben', nextPos(), 6); else shout(nextNeg(), 5);
+    // le message (bulle de Ben ou bannière) reste affiché avec la carte de score, jusqu'au clic
+    if (good) say('ben', nextPos(), 9999); else shout(nextNeg(), 9999);
     const quips = good
       ? ['Faut-il prévenir la Ryder Cup ?', 'Ben, la légende continue.', 'Propre. Très propre.']
       : ['Ça arrive aux meilleurs. Si si.', 'On dira que c\'était le vent.', 'Le parcours était mal rangé.'];
     const isLast = G.hole === COURSES.length - 1;
     updateHud();
-    later(good ? 3.5 : 5.3, () => showCard(`
+    later(1.2, () => showCard(`
       <h2>${c.name}</h2>
       <div class="result ${good ? '' : 'bad'}">${label}</div>
       <div class="facts"><span class="fact">${G.strokes} coup${G.strokes > 1 ? 's' : ''}</span><span class="fact">Par ${c.par}</span><span class="fact">${fmtPar(diff)}</span></div>
       <p class="note">${quips[Math.floor(Math.random() * quips.length)]}</p>`,
-      isLast ? 'Carte de score' : 'Trou suivant', () => isLast ? endGame() : startHole(G.hole + 1)));
+      isLast ? 'Carte de score' : 'Trou suivant', () => { G.shout = null; delete G.speech.ben; isLast ? endGame() : startHole(G.hole + 1); }));
   }
 
   function endGame() {
@@ -522,8 +523,8 @@
     confetti(); later(1.2, confetti);
   }
 
-  // Message de Noël (proposition, à valider par Gilles)
-  const XMAS_MESSAGE = "Que tes drives soient longs, tes putts courts, et tes balles loin de l'eau (ça, c'est pas gagné…).<br>Joyeux Noël, champion !";
+  // Message de Noël (validé par Gilles)
+  const XMAS_MESSAGE = "Que tes drives soient longs, tes putts courts, et tes balles loin de l'eau.<br>Joyeux Noël, champion !";
 
   // ---------- Particules ----------
   function puff(x, col, y) {
@@ -800,7 +801,7 @@
     if (G.state === 'aim' && !G.drag) drawHint('Glisse vers l\'arrière, relâche pour taper');
     // bulle de Ben
     // quand une carte est affichée (en bas au centre), la bulle de Ben passe en haut pour rester lisible
-    drawBenSpeech(bp.x, G.state === 'result' ? Math.min(bp.y - 105, 118) : bp.y - 105);
+    drawBenSpeech(bp.x, G.state === 'result' ? Math.min(bp.y - 105, 190) : bp.y - 105);
     drawWindAndMap();
   }
 
