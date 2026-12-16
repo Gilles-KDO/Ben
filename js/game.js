@@ -1132,9 +1132,9 @@
       Chars.drawWife(ctx, ax, ay - 46, 0.8, G.t, saved, false, false, e > CAR.ben && !saved);
       const pose = e < CAR.ben ? { arms: 'club', club: 0.2, mood: 'wow', t: G.t } : saved ? { arms: 'up', mood: 'happy', t: G.t } : { arms: 'head', mood: 'sad', t: G.t };
       Chars.drawBen(ctx, bx, roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 3 : 0), 0.98, -1, pose);
-      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen, { maxW: 230, alpha: Math.min(1, (e - CAR.ben) * 6) });
-      if (e >= CAR.ben2 && e < CAR.teslaStop) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen2, { maxW: 240, alpha: Math.min(1, (e - CAR.ben2) * 6) });
-      if (e >= CAR.wife && e < CAR.ben2) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { maxW: 220, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
+      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 300, alpha: Math.min(1, (e - CAR.ben) * 6) });
+      if (e >= CAR.ben2 && e < CAR.teslaStop) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen2, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 300, alpha: Math.min(1, (e - CAR.ben2) * 6) });
+      if (e >= CAR.wife && e < CAR.ben2) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 280, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
     }
     // carton final
     if (e >= CAR.card) {
