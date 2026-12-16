@@ -35,6 +35,8 @@
     elders: "C'est possible de jouer tranquille ?!",
     carBen: "Elle a 300 000 bornes, elle m'a jamais lâché… sauf aujourd'hui !",
     carWife: "Je t'avais dit de la changer !",
+    mealWife: "Un petit break entre 2 parcours avec un plateau de fruits de mer, mon chéri ?",
+    mealBen: "Un petit voyage à l'île Maurice, ça te dirait ?",
     carCard: ["Heureusement, Gillou passait par là…", "Ben arrive quand même au départ !"],
   };
   let clapI = 0;
@@ -154,6 +156,8 @@
   const COUPLE_PARAM = parseInt(new URLSearchParams(location.search).get('couple'), 10);
   // Panne de l'Espace entre deux trous. Lien de test : ?panne=1 (entre trous 1 et 2), ?panne=2 (entre 2 et 3).
   const PANNE_PARAM = parseInt(new URLSearchParams(location.search).get('panne'), 10);
+  // Plateau de fruits de mer entre deux trous. Lien de test : ?repas=1 (entre trous 1 et 2), ?repas=2 (entre 2 et 3).
+  const REPAS_PARAM = parseInt(new URLSearchParams(location.search).get('repas'), 10);
   const holeTitle = i => HOLES[i].bonus ? 'Parcours secret' : `Trou ${i + 1} / ${COURSES.length}`;
   const SCENE_KEY = 'benGolfLastScene';
   function lastScene() { try { return localStorage.getItem(SCENE_KEY) || 'none'; } catch (e) { return 'none'; } }
@@ -163,18 +167,26 @@
     G.stats = { bunkers: 0, splashes: 0, obs: 0, trees: 0, squirrels: 0 };
     G.mulliganUsed = false;
     // une seule scène par partie, retirée au sort à chaque nouvelle partie (même en rejouant sans recharger) :
-    // normalement 45 % le couple âgé (trou 2 ou 3), 45 % la panne de l'Espace (entre les trous 1-2 ou 2-3), 10 % rien.
-    // Si la partie précédente a eu une scène, celle-ci tombe à 15 % et l'autre monte à 75 % (10 % rien).
+    // 10 % rien, le reste partagé entre 3 scènes : le couple âgé (départ du trou 2 ou 3), la panne de l'Espace
+    // et le plateau de fruits de mer (ces deux-là entre les trous 1-2 ou 2-3). Normalement 30 / 30 / 30.
+    // La scène vue à la partie précédente tombe à 10 % et les deux autres montent à 40 % chacune.
     // La dernière scène vue est retenue dans le téléphone (localStorage), même après rechargement.
     const last = lastScene();
-    const pCouple = last === 'couple' ? 0.15 : last === 'panne' ? 0.75 : 0.45;
+    const names = ['couple', 'panne', 'repas'];
+    const probs = names.map(n => names.includes(last) ? (n === last ? 0.10 : 0.40) : 0.30);
     setLastScene('none');
-    const r = Math.random();
-    G.eldersHole = -1; G.carPending = false; G.carAfter = -1;
+    G.eldersHole = -1; G.interType = null; G.interAfter = -1;
+    let pick = null;
     if (COUPLE_PARAM === 2 || COUPLE_PARAM === 3) G.eldersHole = COUPLE_PARAM - 1;
-    else if (PANNE_PARAM === 1 || PANNE_PARAM === 2) G.carAfter = PANNE_PARAM - 1;
-    else if (r < pCouple) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
-    else if (r < 0.9) G.carPending = true;
+    else if (PANNE_PARAM === 1 || PANNE_PARAM === 2) { G.interType = 'panne'; G.interAfter = PANNE_PARAM - 1; }
+    else if (REPAS_PARAM === 1 || REPAS_PARAM === 2) { G.interType = 'repas'; G.interAfter = REPAS_PARAM - 1; }
+    else {
+      let r = Math.random();
+      for (let k = 0; k < 3; k++) { if (r < probs[k]) { pick = names[k]; break; } r -= probs[k]; }
+    }
+    if (pick === 'couple') G.eldersHole = Math.random() < 0.5 ? 1 : 2;
+    else if (pick) G.interType = pick;
+    G.meal = null;
     G.eld = null; G.car = null;
     $('screen-title').classList.add('hidden');
     $('screen-end').classList.add('hidden');
@@ -916,12 +928,8 @@
   // Jamais avant le trou bonus. Une seule scène par partie au total.
   function nextHole(i) {
     let go = false;
-    if (G.carAfter >= 0) go = G.carAfter === i - 1;
-    else if (G.carPending) {
-      const from = i - 1;
-      go = from === 0 ? Math.random() < 0.5 : from === 1;
-    }
-    if (go) { G.carPending = false; G.carAfter = -1; return startCar(i); }
+    if (G.interType) go = G.interAfter >= 0 ? G.interAfter === i - 1 : (i - 1 === 0 ? Math.random() < 0.5 : i - 1 === 1);
+    if (go) { const t = G.interType; G.interType = null; G.interAfter = -1; return t === 'repas' ? startMeal(i) : startCar(i); }
     startHole(i);
   }
   const CAR = { stop: 3.4, out: 3.8, ben: 5.0, wife: 8.8, tesla: 10.8, teslaStop: 13.2, card: 14.4, end: 18.2 };
@@ -1119,6 +1127,145 @@
       ctx.fillText(LINES.carCard[1], W / 2, H / 2 + 22);
       ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
     }
+  }
+
+  // ---------- Scène : break fruits de mer et champagne entre deux trous ----------
+  const MEAL = { wife: 0.6, ben: 4.6, cheers: 8.2, out: 9.7, end: 10.5 };
+  function startMeal(next) {
+    G.state = 'meal'; G.meal = { t0: G.t, next };
+    setLastScene('repas');
+    $('screen-card').classList.add('hidden');
+    G.speech = {}; G.shout = null; G.particles = [];
+    $('hud').classList.add('hidden');
+  }
+  function stepMeal() {
+    const M = G.meal;
+    if (G.t - M.t0 >= MEAL.end) { G.meal = null; startHole(M.next); }
+  }
+  function drawFlute(x, y, k, fill = 0.75, tilt = 0) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(k, k);
+    // pied + jambe
+    ctx.strokeStyle = 'rgba(80,90,100,.8)'; ctx.lineWidth = 1.5; ctx.fillStyle = 'rgba(230,245,255,.55)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 2.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -22); ctx.stroke();
+    // coupe + champagne
+    const cup = () => { ctx.beginPath(); ctx.moveTo(-6, -60); ctx.quadraticCurveTo(-6, -26, 0, -22); ctx.quadraticCurveTo(6, -26, 6, -60); ctx.closePath(); };
+    cup(); ctx.fill();
+    ctx.save(); cup(); ctx.clip();
+    ctx.fillStyle = '#f5d76e'; ctx.fillRect(-7, -60 + 38 * (1 - fill), 14, 40);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 5; i++) { const u = ((G.t * 0.8 + i / 5) % 1); ctx.beginPath(); ctx.arc(-2 + (i % 3) * 2, -26 - u * 28, 0.9, 0, 7); ctx.fill(); }
+    ctx.restore();
+    cup(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3.5, -56); ctx.lineTo(-3.5, -34); ctx.stroke();
+    ctx.restore();
+  }
+  function drawSeafood(cx, cy, k) {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k);
+    // pied du plateau
+    ctx.fillStyle = '#b9c2c9'; ctx.strokeStyle = '#6d7780'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-8, -34); ctx.lineTo(8, -34); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 30, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+    // grand plat argenté + glace pilée
+    ctx.beginPath(); ctx.ellipse(0, -36, 132, 22, 0, 0, 7); ctx.fillStyle = '#d6dde2'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2fbff'; ctx.beginPath(); ctx.ellipse(0, -44, 118, 18, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(190,225,240,.8)';
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 20 + (i * 37 % 90); ctx.beginPath(); ctx.arc(Math.cos(a) * r, -44 + Math.sin(a) * r * 0.14, 3, 0, 7); ctx.fill(); }
+    // algues
+    ctx.fillStyle = '#3f8f4a';
+    [-80, -20, 50, 95].forEach(x => { ctx.beginPath(); ctx.ellipse(x, -48, 16, 5, 0.2, 0, 7); ctx.fill(); });
+    // homard au centre
+    ctx.save(); ctx.translate(0, -66);
+    ctx.fillStyle = '#d9412b'; ctx.strokeStyle = '#7a1f10'; ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(-30 + i * 11, 0, 9, 11 - i * 0.6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-40, -2); ctx.lineTo(-58, -10); ctx.lineTo(-56, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(28, -2, 14, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+    // pinces
+    [[1, -1], [1, 1]].forEach(([d, sgn]) => {
+      ctx.beginPath(); ctx.moveTo(36, -4 * sgn); ctx.quadraticCurveTo(52, -18 * sgn, 64, -16 * sgn); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(68, -16 * sgn, 10, 6, 0.3 * sgn, 0, 7); ctx.fill(); ctx.stroke();
+    });
+    ctx.strokeStyle = '#7a1f10'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(40, -6); ctx.quadraticCurveTo(70, -40, 96, -36); ctx.moveTo(40, -2); ctx.quadraticCurveTo(76, -30, 100, -22); ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(34, -7, 1.6, 0, 7); ctx.fill();
+    ctx.restore();
+    // huîtres ouvertes
+    [[-100, -42], [-72, -36], [-104, -54], [76, -38], [104, -46], [88, -56]].forEach(([x, y]) => {
+      ctx.fillStyle = '#8a8f87'; ctx.strokeStyle = '#4b4f48'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, y, 13, 8, 0.2, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e9e6d4'; ctx.beginPath(); ctx.ellipse(x, y - 1, 9, 5, 0.2, 0, 7); ctx.fill();
+      ctx.fillStyle = '#c9c2a2'; ctx.beginPath(); ctx.ellipse(x + 1, y - 1, 5, 3, 0.2, 0, 7); ctx.fill();
+    });
+    // crevettes roses
+    [[-46, -42], [-34, -50], [40, -44], [54, -50]].forEach(([x, y], i) => {
+      ctx.strokeStyle = '#f08a6a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(x, y, 7, Math.PI * 0.1 + i, Math.PI * 1.4 + i); ctx.stroke();
+    });
+    // citrons
+    [[-58, -60], [64, -62]].forEach(([x, y]) => {
+      ctx.fillStyle = '#f7e04a'; ctx.strokeStyle = '#b39b13'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, 8, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y - 5); ctx.moveTo(x, y); ctx.lineTo(x + 5, y - 5); ctx.moveTo(x, y); ctx.lineTo(x, y - 7); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function drawMealScene() {
+    const M = G.meal, e = G.t - M.t0;
+    const tableY = H - 92;
+    // terrasse du club-house : ciel, mer au loin, fairway, rambarde
+    const g = ctx.createLinearGradient(0, 0, 0, tableY); g.addColorStop(0, '#7cc8f2'); g.addColorStop(1, '#d8f0fb');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // collines boisées, puis le fairway et le green avec son drapeau
+    ctx.fillStyle = '#9fd08a'; ctx.beginPath(); ctx.moveTo(0, tableY - 110);
+    for (let x = 0; x <= W; x += 40) ctx.lineTo(x, tableY - 118 - Math.sin(x / 90) * 14); ctx.lineTo(W, tableY); ctx.lineTo(0, tableY); ctx.fill();
+    ctx.fillStyle = '#2e7d32'; [0.08, 0.16, 0.6, 0.68, 0.95].forEach(f => { ctx.beginPath(); ctx.arc(W * f, tableY - 112, 18, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#7fcf5e'; ctx.fillRect(0, tableY - 98, W, 120);
+    ctx.fillStyle = '#efd99a'; ctx.beginPath(); ctx.ellipse(W * 0.66, tableY - 78, 34, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#6cbf4c'; ctx.beginPath(); ctx.ellipse(W * 0.82, tableY - 70, 70, 12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#eee'; ctx.fillRect(W * 0.84, tableY - 110, 2, 40); ctx.fillStyle = '#e2453c'; ctx.beginPath(); ctx.moveTo(W * 0.84 + 2, tableY - 110); ctx.lineTo(W * 0.84 + 18, tableY - 104); ctx.lineTo(W * 0.84 + 2, tableY - 98); ctx.fill();
+    // rambarde en bois
+    ctx.fillStyle = '#a86b3c'; ctx.fillRect(0, tableY - 64, W, 8);
+    for (let x = 10; x < W; x += 34) ctx.fillRect(x, tableY - 58, 6, 60);
+    // parasol rayé en haut
+    ctx.save(); ctx.beginPath(); ctx.moveTo(W * 0.5, -40);
+    for (let i = 0; i <= 10; i++) { const a = Math.PI * (i / 10); ctx.lineTo(W * 0.5 - Math.cos(a) * W * 0.62, 34 + Math.sin(i * Math.PI) * 0); }
+    ctx.closePath(); ctx.clip();
+    for (let i = -10; i < 10; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : '#2f7fc1'; ctx.beginPath(); ctx.moveTo(W * 0.5, -40); ctx.lineTo(W * 0.5 + i * 90, 40); ctx.lineTo(W * 0.5 + (i + 1) * 90, 40); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    // Ben à gauche (tourné vers Adeline), Adeline à droite (retournée vers Ben)
+    const benTalk = e >= MEAL.ben && e < MEAL.cheers;
+    Chars.drawBen(ctx, W * 0.22, tableY + 66, 2.15, 1, { arms: benTalk ? 'thumb' : 'club', club: 0.2, mood: 'happy', t: G.t });
+    ctx.save(); ctx.translate(W * 0.78, tableY + 14); ctx.scale(-1, 1);
+    Chars.drawWife(ctx, 0, 0, 2.3, G.t, e >= MEAL.cheers, false, false, false);
+    ctx.restore();
+    // flûte dans la main levée d'Adeline (bras levé du dessin, en miroir)
+    // table nappée
+    ctx.fillStyle = '#fbfbf7'; ctx.strokeStyle = '#c9c9c0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-10, tableY); ctx.quadraticCurveTo(W / 2, tableY - 16, W + 10, tableY); ctx.lineTo(W + 10, H + 10); ctx.lineTo(-10, H + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.06)'; ctx.lineWidth = 2; for (let x = 40; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, tableY + 10); ctx.lineTo(x - 10, H); ctx.stroke(); }
+    // le plateau, la flûte de Ben (il trinque à la fin)
+    drawSeafood(W / 2, tableY + 18, Math.min(1.35, W / 640));
+    const clink = e >= MEAL.cheers ? Math.min(1, (e - MEAL.cheers) / 0.5) : 0;
+    drawFlute(W * 0.3 + clink * 18, tableY + 30 - clink * 40, 1.25, 0.75, clink * 0.25);
+    drawFlute(W * 0.7 - clink * 18, tableY + 30 - clink * 40, 1.25, 0.7, -clink * 0.25);
+    if (clink >= 1 && e < MEAL.cheers + 1.2) {
+      ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      const sx = W * 0.5, sy = tableY - 80;
+      [[-1, -1], [0, -1.3], [1, -1], [1.2, 0.2]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(sx + dx * 12, sy + dy * 12); ctx.lineTo(sx + dx * 22, sy + dy * 22); ctx.stroke(); });
+    }
+    // dialogue
+    if (e >= MEAL.wife && e < MEAL.ben) Chars.bubble(ctx, W * 0.72, tableY - 200, LINES.mealWife, { maxW: 320, color: '#ffe8f0', alpha: Math.min(1, (e - MEAL.wife) * 6) });
+    if (e >= MEAL.ben && e < MEAL.cheers + 0.6) Chars.bubble(ctx, W * 0.26, tableY - 215, LINES.mealBen, { maxW: 250, alpha: Math.min(1, (e - MEAL.ben) * 6) });
+    // Adeline ravie : petits cœurs qui s'envolent
+    if (e >= MEAL.cheers) for (let i = 0; i < 7; i++) {
+      const u = ((e - MEAL.cheers) * 0.6 + i / 7) % 1, born = e - MEAL.cheers - u / 0.6;
+      if (born < 0) continue;
+      const x = W * 0.78 + Math.sin(u * 6 + i) * 30 + (i - 3) * 10, y = tableY - 190 - u * 120;
+      ctx.save(); ctx.globalAlpha = 1 - u; ctx.translate(x, y); ctx.scale(0.8 + u, 0.8 + u);
+      ctx.fillStyle = '#e2453c'; ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-12, -4, -6, -14, 0, -6); ctx.bezierCurveTo(6, -14, 12, -4, 0, 6); ctx.fill();
+      ctx.restore();
+    }
+    // fondu de sortie
+    if (e >= MEAL.out) { ctx.fillStyle = `rgba(12,20,24,${Math.min(1, (e - MEAL.out) / 0.8)})`; ctx.fillRect(0, 0, W, H); }
   }
 
   // ---------- Rendu ----------
@@ -1645,19 +1792,21 @@
     if (G.state === 'squirrel') stepSquirrel(rdt);
     if (G.state === 'elders' && G.eld) stepElders(rdt);
     if (G.state === 'car' && G.car) stepCar();
+    if (G.state === 'meal' && G.meal) stepMeal();
     $('btn-mulligan').classList.toggle('hidden', !canMulligan());
     stepParticles(rdt);
-    if (G.course && G.state !== 'title' && G.state !== 'car') updateCamera(rdt);
+    if (G.course && G.state !== 'title' && G.state !== 'car' && G.state !== 'meal') updateCamera(rdt);
 
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (G.state === 'title') drawTitle();
     else if (G.state === 'end') drawEnd();
     else if (G.state === 'car' && G.car) drawCarScene();
+    else if (G.state === 'meal' && G.meal) drawMealScene();
     else if (G.putt) drawGreen();
     else drawApproach(rdt);
     if (G.state !== 'title' && G.state !== 'end') drawSkyTint();
-    if (G.state !== 'title' && G.state !== 'end' && G.state !== 'car') drawWifePanel();
+    if (G.state !== 'title' && G.state !== 'end' && G.state !== 'car' && G.state !== 'meal') drawWifePanel();
     drawShout();
     drawScreenParticles();
     if (G.state !== 'title') { if (Math.floor(G.t * 10) !== Math.floor((G.t - rdt) * 10)) updateHud(); }
@@ -1667,5 +1816,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { startGame, startElders, startCar, nextHole, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
+  window.__ben = { startMeal, startGame, startElders, startCar, nextHole, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
 })();
