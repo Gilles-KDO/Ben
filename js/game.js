@@ -154,7 +154,7 @@
   const COUPLE_PARAM = parseInt(new URLSearchParams(location.search).get('couple'), 10);
   // Panne de l'Espace entre deux trous. Lien de test : ?panne=1 (entre trous 1 et 2), ?panne=2 (entre 2 et 3).
   const PANNE_PARAM = parseInt(new URLSearchParams(location.search).get('panne'), 10);
-  const holeTitle = i => HOLES[i].bonus ? 'Trou bonus secret' : `Trou ${i + 1} / ${COURSES.length}`;
+  const holeTitle = i => HOLES[i].bonus ? 'Parcours secret' : `Trou ${i + 1} / ${COURSES.length}`;
   function startGame() {
     G.hole = 0; G.scores = [];
     G.stats = { bunkers: 0, splashes: 0, obs: 0, trees: 0, squirrels: 0 };
@@ -212,7 +212,7 @@
 
   function updateHud() {
     const c = G.course; if (!c) return;
-    $('hud-hole').textContent = c.bonus ? 'Trou bonus' : `Trou ${G.hole + 1}/${COURSES.length}`;
+    $('hud-hole').textContent = c.bonus ? 'Parcours secret' : `Trou ${G.hole + 1}/${COURSES.length}`;
     let info = `Par ${c.par}`;
     if (G.state !== 'title' && G.putt == null) info += ` · Drapeau ${Math.max(0, Math.round(Math.abs(c.flag - G.ball.x)))} m`;
     if (G.putt) info += ` · Trou à ${Math.hypot(G.putt.x - c.green.hole.x, G.putt.y - c.green.hole.y).toFixed(1)} m`;
@@ -666,8 +666,8 @@
       <h2>${c.name}</h2>
       <div class="result ${good ? '' : 'bad'}">${label}</div>
       <div class="facts"><span class="fact">${G.strokes} coup${G.strokes > 1 ? 's' : ''}</span><span class="fact">Par ${c.par}</span><span class="fact">${fmtPar(diff)}</span></div>
-      ${unlock ? '<p class="unlock">🔓 Sous le par : trou secret débloqué !</p>' : `<p class="note">${quips[Math.floor(Math.random() * quips.length)]}</p>`}`,
-      isLast ? 'Carte de score' : unlock ? 'Trou secret !' : 'Trou suivant', () => { G.shout = null; delete G.speech.ben; isLast ? endGame() : nextHole(G.hole + 1); }));
+      ${unlock ? '<p class="unlock">🔓 Sous le par : parcours secret débloqué !</p>' : `<p class="note">${quips[Math.floor(Math.random() * quips.length)]}</p>`}`,
+      isLast ? 'Carte de score' : unlock ? 'Parcours secret !' : 'Trou suivant', () => { G.shout = null; delete G.speech.ben; isLast ? endGame() : nextHole(G.hole + 1); }));
   }
 
   function endGame() {
@@ -676,7 +676,7 @@
     const main = G.scores.filter(s => !s.bonus), bonus = G.scores.find(s => s && s.bonus);
     const tot = main.reduce((a, s) => a + s.strokes, 0), par = main.reduce((a, s) => a + s.par, 0);
     const rows = main.map((s, i) => `<tr><td>${i + 1}</td><td class="course">${s.name}</td><td>${s.par}</td><td>${s.strokes}</td><td>${fmtPar(s.strokes - s.par)}</td></tr>`).join('');
-    const bonusRow = bonus ? `<tr class="bonus"><td>★</td><td class="course">Bonus · Crans-Montana <small>(hors total)</small></td><td>${bonus.par}</td><td>${bonus.strokes}</td><td>${fmtPar(bonus.strokes - bonus.par)}</td></tr>` : '';
+    const bonusRow = bonus ? `<tr class="bonus"><td>★</td><td class="course">Parcours secret · Crans-Montana <small>(hors total)</small></td><td>${bonus.par}</td><td>${bonus.strokes}</td><td>${fmtPar(bonus.strokes - bonus.par)}</td></tr>` : '';
     $('scorecard').innerHTML = `<tr><th>#</th><th>Parcours</th><th>Par</th><th>Coups</th><th>±</th></tr>${rows}<tr class="total"><td></td><td class="course">Total</td><td>${par}</td><td>${tot}</td><td>${fmtPar(tot - par)}</td></tr>${bonusRow}`;
     const d = tot - par;
     const tr = trophyTitle(d);
@@ -1028,12 +1028,7 @@
     ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.moveTo(90, -38); ctx.lineTo(100, -34); ctx.lineTo(89, -34); ctx.closePath(); ctx.fill();
     if (o.flash) { ctx.fillStyle = 'rgba(255,250,200,.6)'; ctx.beginPath(); ctx.moveTo(100, -36); ctx.lineTo(170, -56); ctx.lineTo(170, -10); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = '#7a0000'; ctx.fillRect(-101, -30, 5, 8);
-    // plaque « GILLOU »
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d3a8a'; ctx.lineWidth = 1;
     teslaPath(); ctx.strokeStyle = '#5a0a0e'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-97, -43, 38, 10, 2); ctx.fill(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#1d3a8a'; ctx.fillRect(-97, -43, 4, 10);
-    ctx.fillStyle = '#111'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('GILLOU', -76, -38); ctx.textBaseline = 'alphabetic';
     // jantes aéro
     [[-62, -14], [62, -14]].forEach(([wx, wy]) => {
       ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.arc(wx, wy, 15, 0, 7); ctx.fill();
@@ -1055,7 +1050,7 @@
     for (let i = -1; i < W / 60 + 1; i++) ctx.fillRect(i * 60 + 10, roadY - 6, 30, 4);
     ctx.fillStyle = '#52b542'; ctx.fillRect(0, roadY + 22, W, H);
     // panneau directionnel vers le golf suivant
-    const nx = HOLES[C.next], dest = nx.bonus ? 'Crans-Montana' : nx.name.split(' · ')[0];
+    const nx = HOLES[C.next], dest = nx.name.split(' · ')[0];
     const px = W - 120, py = roadY - 34;
     ctx.fillStyle = '#777'; ctx.fillRect(px - 2, py - 80, 5, 80);
     ctx.font = 'bold 14px "Baloo 2", sans-serif'; const tw = Math.max(110, ctx.measureText(dest).width + 44);
@@ -1098,8 +1093,8 @@
       const saved = e >= CAR.teslaStop;
       Chars.drawWife(ctx, ax, ay - 46, 0.8, G.t, saved, false, false, e > CAR.ben && !saved);
       const pose = e < CAR.ben ? { arms: 'club', club: 0.2, mood: 'wow', t: G.t } : saved ? { arms: 'up', mood: 'happy', t: G.t } : { arms: 'head', mood: 'sad', t: G.t };
-      Chars.drawBen(ctx, bx, roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 3 : 0), 0.78, -1, pose);
-      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 100, LINES.carBen, { maxW: 230, alpha: Math.min(1, (e - CAR.ben) * 6) });
+      Chars.drawBen(ctx, bx, roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 3 : 0), 0.98, -1, pose);
+      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen, { maxW: 230, alpha: Math.min(1, (e - CAR.ben) * 6) });
       if (e >= CAR.wife && e < CAR.card) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { maxW: 220, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
     }
     // carton final
