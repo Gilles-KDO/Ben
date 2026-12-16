@@ -1646,7 +1646,7 @@
       if (o.type === 'circle') {
         const [ox, oy] = S(o.x, o.y), r = o.r * v.k;
         if (o.deco === 'sapin') drawSapinTop(ox, oy, r);
-        else drawGnome(ox, oy, r);
+        else drawDuckTop(ox, oy, r);
       } else {
         const [ox, oy] = S(o.x, o.y);
         ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(ox + 3, oy + 3, o.w * v.k, o.h * v.k);
@@ -1718,6 +1718,16 @@
     ctx.fillStyle = '#43a047'; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.45, 0, 7); ctx.fill();
   }
   function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i & 1 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
+  // canard vu de dessus, posé sur le green (obstacle rond)
+  function drawDuckTop(x, y, r) {
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 4, r * 1.1, r * 0.8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(x - r * 0.15, y, r * 1.05, r * 0.75, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8e8e8'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y, r * 0.55, r * 0.45, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + r * 0.75, y - r * 0.05, r * 0.42, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f39c12'; ctx.beginPath(); ctx.moveTo(x + r * 1.1, y - r * 0.18); ctx.lineTo(x + r * 1.5, y - r * 0.05); ctx.lineTo(x + r * 1.1, y + r * 0.08); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x + r * 0.85, y - r * 0.25, r * 0.08, 0, 7); ctx.arc(x + r * 0.85, y + r * 0.15, r * 0.08, 0, 7); ctx.fill();
+  }
   function drawGnome(x, y, r) {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(x + 3, y + 4, r, 0, 7); ctx.fill();
     ctx.fillStyle = '#3f86c6'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
