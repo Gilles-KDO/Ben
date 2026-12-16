@@ -155,17 +155,25 @@
   // Panne de l'Espace entre deux trous. Lien de test : ?panne=1 (entre trous 1 et 2), ?panne=2 (entre 2 et 3).
   const PANNE_PARAM = parseInt(new URLSearchParams(location.search).get('panne'), 10);
   const holeTitle = i => HOLES[i].bonus ? 'Parcours secret' : `Trou ${i + 1} / ${COURSES.length}`;
+  const SCENE_KEY = 'benGolfLastScene';
+  function lastScene() { try { return localStorage.getItem(SCENE_KEY) || 'none'; } catch (e) { return 'none'; } }
+  function setLastScene(v) { try { localStorage.setItem(SCENE_KEY, v); } catch (e) {} }
   function startGame() {
     G.hole = 0; G.scores = [];
     G.stats = { bunkers: 0, splashes: 0, obs: 0, trees: 0, squirrels: 0 };
     G.mulliganUsed = false;
     // une seule scène par partie, retirée au sort à chaque nouvelle partie (même en rejouant sans recharger) :
-    // 45 % le couple âgé (trou 2 ou 3), 45 % la panne de l'Espace (entre les trous 1-2 ou 2-3), 10 % rien
+    // normalement 45 % le couple âgé (trou 2 ou 3), 45 % la panne de l'Espace (entre les trous 1-2 ou 2-3), 10 % rien.
+    // Si la partie précédente a eu une scène, celle-ci tombe à 15 % et l'autre monte à 75 % (10 % rien).
+    // La dernière scène vue est retenue dans le téléphone (localStorage), même après rechargement.
+    const last = lastScene();
+    const pCouple = last === 'couple' ? 0.15 : last === 'panne' ? 0.75 : 0.45;
+    setLastScene('none');
     const r = Math.random();
     G.eldersHole = -1; G.carPending = false; G.carAfter = -1;
     if (COUPLE_PARAM === 2 || COUPLE_PARAM === 3) G.eldersHole = COUPLE_PARAM - 1;
     else if (PANNE_PARAM === 1 || PANNE_PARAM === 2) G.carAfter = PANNE_PARAM - 1;
-    else if (r < 0.45) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
+    else if (r < pCouple) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
     else if (r < 0.9) G.carPending = true;
     G.eld = null; G.car = null;
     $('screen-title').classList.add('hidden');
@@ -816,6 +824,7 @@
   const ELD = { turn: 2.2, ask: 2.4, swear: 5, swearEnd: 8.6, line: 8.6, jump2: 8.9, leave: 10.3, gap: 10 };
   function startElders() {
     G.state = 'elders';
+    setLastScene('couple');
     G.benPose = { club: 0.2, mood: 'happy', arms: 'club' };
     G.eld = { t0: G.t, x: G.cam.x - 6, dir: 1, benFacing: 1, said: false, blush: false };
   }
@@ -918,6 +927,7 @@
   const CAR = { stop: 3.4, out: 3.8, ben: 5.0, wife: 8.8, tesla: 10.8, teslaStop: 13.2, card: 14.4, end: 18.2 };
   function startCar(next) {
     G.state = 'car'; G.car = { t0: G.t, next };
+    setLastScene('panne');
     $('screen-card').classList.add('hidden');
     G.speech = {}; G.shout = null; G.particles = [];
     $('hud').classList.add('hidden');
@@ -1657,5 +1667,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { startElders, startCar, nextHole, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
+  window.__ben = { startGame, startElders, startCar, nextHole, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
 })();
