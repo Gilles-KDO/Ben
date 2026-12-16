@@ -22,8 +22,17 @@
     // consolations : seulement après un mauvais coup
     wifeConsole: [
       "Pas grave ! Le prochain sera le bon !",
+      "Tu sais ce qui va pas, mon chéri ? C'est le planté du bâton.", // Les Bronzés font du ski
       "Je t'aime même quand tu slices, mon chéri !",
     ],
+    // clins d'œil à des films cultes (validés par Gilles)
+    benHole2: "J'y vais, mais j'ai peur !",                 // Les Bronzés font du ski (départ face au plan d'eau)
+    benHole3: "J'aime me battre.",                          // OSS 117 (départ du par 5)
+    benBunker: "J'arrive pas à jouer ! Le sable il est trop mou !", // Les Bronzés font du ski
+    wifeBunker2: "Je ne te jette pas la pierre, Ben, mais j'étais à deux doigts de m'agacer.", // Le Père Noël est une ordure
+    wifePast: "Ça dépend, ça dépasse !",                    // Le Père Noël est une ordure (balle au-delà du green)
+    wifeDouble: "Tu fais peine à voir, on dirait un cheval qu'a raté une haie…", // Le Dîner de cons
+    carBen2: "Bon, dans une demi-heure je nous considère comme définitivement perdus.", // Les Bronzés font du ski
     // la 1re fois, cette réplique est remplacée par la vidéo assets/stratege.mp4 ; ensuite elle revient dans la bulle d'Adeline
     wifeStrat: "Ce n'est pas la stratégie qui m'inquiète, c'est le stratège !",
     wifeBunker: "C'est juste une grande plage, mon chéri ! Tape sous la balle !",
@@ -215,7 +224,10 @@
       <p class="note">${c.tagline}</p>`, 'Au départ !', () => {
       if (i === G.eldersHole) { G.eldersHole = -1; return startElders(); }
       G.state = 'aim';
-      later(0.6, () => say('wife', nextWife()));
+      // clin d'œil au départ des trous 2 (plan d'eau) et 3 (par 5) ; Adeline encourage ensuite
+      const benLine = i === 1 ? LINES.benHole2 : i === 2 ? LINES.benHole3 : null;
+      if (benLine) { later(0.3, () => say('ben', benLine, 3)); later(2.4, () => say('wife', nextWife())); }
+      else later(0.6, () => say('wife', nextWife()));
     });
     updateHud();
   }
@@ -367,9 +379,16 @@
     }
     G.benPose = { club: 2.4, mood: surf === 'bunker' || surf === 'rough' ? 'sad' : 'happy', arms: 'club' };
     hudMsg(LIE[surf] ? LIE[surf].label : '');
-    if (surf === 'bunker') { G.stats.bunkers++; later(0.6, () => badShotWife('bunker')); }
+    if (surf === 'bunker') {
+      G.stats.bunkers++;
+      if (G.stats.bunkers % 2 === 1) later(0.3, () => say('ben', LINES.benBunker, 3.2));
+      // 2e bunker de la partie : la réplique du Père Noël (sauf si la vidéo du stratège n'a pas encore été vue)
+      if (G.stats.bunkers === 2 && stratPlayed) later(0.9, () => say('wife', LINES.wifeBunker2));
+      else later(0.6, () => badShotWife('bunker'));
+    }
     if ((surf === 'bunker' || surf === 'rough') && G.snap) G.snap.bad = true;
-    if (surf === 'rough' && G.ball.x > 0 && Math.random() < 0.6) later(0.6, () => say('wife', nextConsole()));
+    if (surf === 'rough' && G.ball.x > G.course.flag) later(0.6, () => say('wife', LINES.wifePast));
+    else if (surf === 'rough' && G.ball.x > 0 && Math.random() < 0.6) later(0.6, () => say('wife', nextConsole()));
     later(1.2, () => {
       if (G.strokes >= 10) return pickUp();
       G.facing = G.course.flag >= b.x ? 1 : -1;
@@ -671,7 +690,7 @@
     G.state = 'result';
     // animations : saut de joie sous le par, casquette jetée sur un gros raté, Adeline applaudit
     if (good) G.benPose = { arms: 'up', mood: 'happy', jump: diff < 0 };
-    else if (diff >= 2) { if (G.benPose.capT0 === undefined) throwCap(); }
+    else if (diff >= 2) { if (G.benPose.capT0 === undefined) throwCap(); later(0.8, () => say('wife', LINES.wifeDouble, 9999)); }
     else G.benPose = { arms: 'head', mood: 'sad' };
     if (good) later(0.5, () => wifeClap(9999));
     // le message (bulle de Ben ou bannière) reste affiché avec la carte de score, jusqu'au clic
@@ -932,7 +951,7 @@
     if (go) { const t = G.interType; G.interType = null; G.interAfter = -1; return t === 'repas' ? startMeal(i) : startCar(i); }
     startHole(i);
   }
-  const CAR = { stop: 3.4, out: 3.8, ben: 5.0, wife: 8.8, tesla: 10.8, teslaStop: 13.2, card: 14.4, end: 18.2 };
+  const CAR = { stop: 3.4, out: 3.8, ben: 5.0, wife: 8.8, ben2: 11.6, tesla: 12.0, teslaStop: 14.4, card: 15.6, end: 19.4 };
   function startCar(next) {
     G.state = 'car'; G.car = { t0: G.t, next };
     setLastScene('panne');
@@ -1114,7 +1133,8 @@
       const pose = e < CAR.ben ? { arms: 'club', club: 0.2, mood: 'wow', t: G.t } : saved ? { arms: 'up', mood: 'happy', t: G.t } : { arms: 'head', mood: 'sad', t: G.t };
       Chars.drawBen(ctx, bx, roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 3 : 0), 0.98, -1, pose);
       if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen, { maxW: 230, alpha: Math.min(1, (e - CAR.ben) * 6) });
-      if (e >= CAR.wife && e < CAR.card) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { maxW: 220, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
+      if (e >= CAR.ben2 && e < CAR.teslaStop) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen2, { maxW: 240, alpha: Math.min(1, (e - CAR.ben2) * 6) });
+      if (e >= CAR.wife && e < CAR.ben2) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { maxW: 220, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
     }
     // carton final
     if (e >= CAR.card) {
