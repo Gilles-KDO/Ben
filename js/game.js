@@ -812,7 +812,7 @@
   // ---------- Scène : le couple de golfeurs âgés ----------
   // Timeline (s) : 0 ils arrivent par la gauche · 2.2 Ben se retourne, « ? » · 5 jurons, Ben rouge et fumant,
   // ils s'arrêtent et sursautent · 8.4 « C'est possible de jouer tranquille ?! », nouveau sursaut · 10 demi-tour, sortie à gauche.
-  const ELD = { turn: 2.2, ask: 2.4, swear: 5, swearEnd: 8.6, line: 8.6, jump2: 8.9, leave: 10.3, gap: 15 };
+  const ELD = { turn: 2.2, ask: 2.4, swear: 5, swearEnd: 8.6, line: 8.6, jump2: 8.9, leave: 10.3, gap: 10 };
   function startElders() {
     G.state = 'elders';
     G.benPose = { club: 0.2, mood: 'happy', arms: 'club' };
