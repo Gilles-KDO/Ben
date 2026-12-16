@@ -257,7 +257,7 @@ const Chars = (() => {
 
   // ---------- SA FEMME ----------
   // buste (pour le panneau d'encouragements), tourné vers la droite
-  function drawWife(ctx, x, y, s, t = 0, cheer = true, clap = false, blush = false) {
+  function drawWife(ctx, x, y, s, t = 0, cheer = true, clap = false, blush = false, annoyed = false) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     const HAIR = '#e6c47c', HAIR_D = '#c9a55c';
     // cheveux tirés en arrière : petite queue de cheval basse sur la nuque + mèches folles
@@ -281,7 +281,7 @@ const Chars = (() => {
     // collier
     ctx.strokeStyle = '#b89a5a'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(1, -30, 9, 0.2, Math.PI - 0.2); ctx.stroke();
-    if (!clap && !blush) {
+    if (!clap && !blush && !annoyed) {
     // bras qui encourage
     const w = cheer ? Math.sin(t * 9) * 0.35 : 0;
     ctx.save(); ctx.translate(22, -16); ctx.rotate(-1.9 + w);
@@ -318,7 +318,12 @@ const Chars = (() => {
     // nez
     ctx.strokeStyle = SKIN_D; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(2, 2); ctx.quadraticCurveTo(4, 8, 1, 10); ctx.stroke();
-    if (blush) {
+    if (annoyed) {
+      // dépitée : sourcils froncés, bouche en biais
+      line(ctx, -7, -6, -1, -4, 1.8, HAIR_D); line(ctx, 5, -4, 11, -6, 1.8, HAIR_D);
+      ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-2, 15); ctx.quadraticCurveTo(3, 13, 8, 14.5); ctx.stroke();
+    } else if (blush) {
       // elle rougit de la situation : grosses joues rouges, petite moue gênée
       ell(ctx, -7, 8, 6, 4, 'rgba(232,60,60,.6)'); ell(ctx, 11, 8, 6, 4, 'rgba(232,60,60,.6)');
       ctx.strokeStyle = 'rgba(200,40,40,.7)'; ctx.lineWidth = 1;
@@ -342,6 +347,12 @@ const Chars = (() => {
     ctx.fillStyle = '#e9edf1';
     ctx.beginPath(); ctx.moveTo(-14, -9); ctx.quadraticCurveTo(1, -16, 24, -9); ctx.quadraticCurveTo(26, -3, 18, -3); ctx.quadraticCurveTo(1, -7, -12, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
+    if (annoyed) {
+      // bras croisés
+      line(ctx, -18, -14, 18, -6, 10, OUT); line(ctx, -18, -14, 18, -6, 7.5, '#fbfbf7');
+      line(ctx, 20, -14, -16, -4, 10, OUT); line(ctx, 20, -14, -16, -4, 7.5, '#fbfbf7');
+      ell(ctx, 19, -6, 4.5, 4.5, SKIN, OUT, 1.5); ell(ctx, -17, -4, 4.5, 4.5, SKIN, OUT, 1.5);
+    }
     if (blush) {
       // une main sur la joue, gênée
       line(ctx, 22, -20, 18, -48, 9, OUT); line(ctx, 22, -20, 18, -48, 6.5, SKIN);

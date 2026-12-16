@@ -33,6 +33,9 @@
     wifeSquirrel: "Même les écureuils veulent jouer avec toi, mon chéri !",
     mulligan: "Ça compte pas, j'étais pas prêt ! On est en 2026, on peut avoir une seconde chance !",
     elders: "C'est possible de jouer tranquille ?!",
+    carBen: "Elle a 300 000 bornes, elle m'a jamais lâché… sauf aujourd'hui !",
+    carWife: "Je t'avais dit de la changer !",
+    carCard: ["Heureusement, Gillou passait par là…", "Ben arrive quand même au départ !"],
   };
   let clapI = 0;
   let negI = 0, posI = 0, wifeI = Math.floor(Math.random() * LINES.wife.length);
@@ -149,14 +152,22 @@
   // Scène du couple de golfeurs âgés : au départ du trou 2 OU du trou 3 (1 chance sur 3 chacun), ou aucun.
   // Lien de test : ?couple=2 ou ?couple=3 force la scène sur ce trou.
   const COUPLE_PARAM = parseInt(new URLSearchParams(location.search).get('couple'), 10);
+  // Panne de l'Espace entre deux trous. Lien de test : ?panne=1 (entre trous 1 et 2), ?panne=2 (entre 2 et 3),
+  // ?panne=3 (entre le 3 et le trou bonus, à combiner avec &bonus=1 pour être sûr que le bonus s'ouvre).
+  const PANNE_PARAM = parseInt(new URLSearchParams(location.search).get('panne'), 10);
   const holeTitle = i => HOLES[i].bonus ? 'Trou bonus secret' : `Trou ${i + 1} / ${COURSES.length}`;
   function startGame() {
     G.hole = 0; G.scores = [];
     G.stats = { bunkers: 0, splashes: 0, obs: 0, trees: 0, squirrels: 0 };
     G.mulliganUsed = false;
+    // une seule scène par partie : 1/3 le couple âgé (trou 2 ou 3), 1/3 la panne de l'Espace (entre deux trous), 1/3 rien
     const r = Math.random();
-    G.eldersHole = COUPLE_PARAM === 2 || COUPLE_PARAM === 3 ? COUPLE_PARAM - 1 : r < 1 / 3 ? 1 : r < 2 / 3 ? 2 : -1;
-    G.eld = null;
+    G.eldersHole = -1; G.carPending = false; G.carAfter = -1;
+    if (COUPLE_PARAM === 2 || COUPLE_PARAM === 3) G.eldersHole = COUPLE_PARAM - 1;
+    else if (PANNE_PARAM >= 1 && PANNE_PARAM <= 3) G.carAfter = PANNE_PARAM - 1;
+    else if (r < 1 / 3) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
+    else if (r < 2 / 3) G.carPending = true;
+    G.eld = null; G.car = null;
     $('screen-title').classList.add('hidden');
     $('screen-end').classList.add('hidden');
     $('screen-xmas').classList.add('hidden');
@@ -657,7 +668,7 @@
       <div class="result ${good ? '' : 'bad'}">${label}</div>
       <div class="facts"><span class="fact">${G.strokes} coup${G.strokes > 1 ? 's' : ''}</span><span class="fact">Par ${c.par}</span><span class="fact">${fmtPar(diff)}</span></div>
       ${unlock ? '<p class="unlock">🔓 Sous le par : trou secret débloqué !</p>' : `<p class="note">${quips[Math.floor(Math.random() * quips.length)]}</p>`}`,
-      isLast ? 'Carte de score' : unlock ? 'Trou secret !' : 'Trou suivant', () => { G.shout = null; delete G.speech.ben; isLast ? endGame() : startHole(G.hole + 1); }));
+      isLast ? 'Carte de score' : unlock ? 'Trou secret !' : 'Trou suivant', () => { G.shout = null; delete G.speech.ben; isLast ? endGame() : nextHole(G.hole + 1); }));
   }
 
   function endGame() {
@@ -889,6 +900,220 @@
       ctx.fillStyle = cols[i]; ctx.fillText(c, 0, 0); ctx.restore();
     });
     ctx.restore();
+  }
+
+  // ---------- Scène : la panne de l'Espace entre deux trous ----------
+  // Tirage au fil de la partie : après le trou 1 (1 chance sur 3), sinon après le trou 2 (1 sur 2),
+  // sinon avant le trou bonus s'il est débloqué. Une seule scène par partie au total.
+  function nextHole(i) {
+    let go = false;
+    if (G.carAfter >= 0) go = G.carAfter === i - 1;
+    else if (G.carPending) {
+      const from = i - 1;
+      go = from === 0 ? Math.random() < 1 / 3 : from === 1 ? Math.random() < 0.5 : HOLES[i].bonus;
+    }
+    if (go) { G.carPending = false; G.carAfter = -1; return startCar(i); }
+    startHole(i);
+  }
+  const CAR = { stop: 3.4, out: 3.8, ben: 5.0, wife: 8.8, tesla: 10.8, teslaStop: 13.2, card: 14.4, end: 18.2 };
+  function startCar(next) {
+    G.state = 'car'; G.car = { t0: G.t, next };
+    $('screen-card').classList.add('hidden');
+    G.speech = {}; G.shout = null; G.particles = [];
+    $('hud').classList.add('hidden');
+  }
+  function stepCar() {
+    const C = G.car, e = G.t - C.t0;
+    if (e >= CAR.end) { G.car = null; startHole(C.next); }
+  }
+  // position de la voiture : elle entre par la gauche, hoquette puis s'arrête au milieu
+  function carX(e) {
+    const x0 = -160, x1 = W * 0.47;
+    if (e >= CAR.stop) return x1;
+    const u = e / CAR.stop, k = 1 - Math.pow(1 - u, 2.2);
+    const jerk = e > 2 ? Math.max(0, Math.sin((e - 2) * 14)) * 5 : 0;
+    return x0 + (x1 - x0) * k - jerk;
+  }
+  // Renault Espace 1re génération (1984-1991), vue de profil, tournée vers la droite.
+  // Monospace « monocorps » : capot court dans le prolongement du pare-brise très incliné, toit plat,
+  // grande surface vitrée, bas de caisse gris foncé, phares rectangulaires. Repère : sol en (0,0), ~220 px de long.
+  const ESPACE = '#16454d', ESPACE_L = '#2a6670', OUTL = '#0d1f22';
+  function bodyPath() {
+    ctx.beginPath();
+    ctx.moveTo(-110, -14); ctx.lineTo(-111, -80); ctx.quadraticCurveTo(-110, -89, -100, -89);
+    ctx.lineTo(16, -89); ctx.quadraticCurveTo(24, -89, 28, -84);
+    ctx.lineTo(80, -47); ctx.lineTo(108, -38); ctx.quadraticCurveTo(113, -36, 113, -30); ctx.lineTo(113, -14); ctx.closePath();
+  }
+  function drawEspace(x, y, s, o = {}) {
+    const t = G.t, spin = o.spin || 0;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    // ombre
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 1, 118, 6, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(0, o.bob || 0);
+    // passagers derrière les vitres (dessinés d'abord, la carrosserie est par-dessus sauf les vitres)
+    // carrosserie
+    bodyPath(); ctx.fillStyle = ESPACE; ctx.fill();
+    // vitres
+    const glass = (pts) => { ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
+    const wins = [
+      [[-104, -82], [-58, -82], [-58, -56], [-104, -56]],
+      [[-53, -82], [-4, -82], [-4, -56], [-53, -56]],
+      [[1, -82], [22, -82], [58, -56], [1, -56]],
+    ];
+    wins.forEach(w => { glass(w); ctx.fillStyle = '#a8d4dc'; ctx.fill(); });
+    // occupants : Ben au volant, Adeline à côté (visibles à travers les vitres)
+    if (o.inside) {
+      ctx.save(); ctx.beginPath(); [wins[1], wins[2]].forEach(w => w.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.clip();
+      Chars.drawWife(ctx, -22, -44, 0.42, t, false, false, false, false);
+      Chars.drawBen(ctx, 26, -20, 0.62, 1, { arms: 'club', club: 1.4, mood: o.mood || 'happy', t });
+      ctx.restore();
+    }
+    // reflets
+    wins.forEach(w => { ctx.save(); glass(w); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(w[0][0] + 8, -58); ctx.lineTo(w[0][0] + 22, -84); ctx.stroke(); ctx.restore(); glass(w); ctx.strokeStyle = OUTL; ctx.lineWidth = 2; ctx.stroke(); });
+    // pare-brise vu par la tranche
+    ctx.strokeStyle = '#a8d4dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(29, -84); ctx.lineTo(78, -49); ctx.stroke();
+    // bas de caisse gris (typique de l'Espace I) + pare-chocs
+    ctx.save(); bodyPath(); ctx.clip();
+    ctx.fillStyle = '#4b5356'; ctx.fillRect(-115, -32, 232, 20);
+    ctx.fillStyle = ESPACE_L; ctx.fillRect(-115, -50, 232, 3);
+    ctx.restore();
+    ctx.fillStyle = '#2b2f31'; ctx.fillRect(-114, -24, 10, 11); ctx.fillRect(106, -24, 10, 11);
+    // lignes de portes, poignées, rétroviseur
+    ctx.save(); bodyPath(); ctx.clip();
+    ctx.strokeStyle = OUTL; ctx.lineWidth = 1.5;
+    ctx.beginPath(); [-56, -2, 62].forEach(dx => { ctx.moveTo(dx, -84); ctx.lineTo(dx, -16); }); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#9aa'; ctx.fillRect(-10, -50, 8, 2.5); ctx.fillRect(52, -50, 8, 2.5);
+    ctx.fillStyle = OUTL; ctx.beginPath(); ctx.roundRect(52, -62, 9, 6, 2); ctx.fill();
+    // phare rectangulaire + clignotant, feu arrière vertical
+    ctx.fillStyle = '#fff6c8'; ctx.strokeStyle = OUTL; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(104, -37, 9, 7, 1.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f39c12'; ctx.fillRect(108, -29, 5, 4);
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.roundRect(-113, -66, 5, 30, 1.5); ctx.fill();
+    // contour
+    bodyPath(); ctx.strokeStyle = OUTL; ctx.lineWidth = 2.5; ctx.stroke();
+    // logo losange
+    ctx.save(); ctx.translate(110, -26); ctx.rotate(Math.PI / 4); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1.2; ctx.strokeRect(-2, -2, 4, 4); ctx.restore();
+    ctx.restore();
+    // roues (ne rebondissent pas)
+    [[-72, -15], [72, -15]].forEach(([wx, wy]) => {
+      ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(wx, wy, 16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#9da3a6'; ctx.beginPath(); ctx.arc(wx, wy, 8, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+      for (let k = 0; k < 4; k++) { const a = spin + k * Math.PI / 2; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * 7, wy + Math.sin(a) * 7); ctx.stroke(); }
+    });
+    ctx.restore();
+  }
+
+  // Tesla rouge de Gillou (berline basse et lisse, toit vitré noir), tournée vers la droite, ~200 px de long
+  function teslaPath() {
+    ctx.beginPath();
+    ctx.moveTo(-100, -14); ctx.lineTo(-101, -36); ctx.quadraticCurveTo(-100, -48, -88, -50);
+    ctx.quadraticCurveTo(-50, -74, -8, -72); ctx.quadraticCurveTo(28, -70, 50, -50);
+    ctx.quadraticCurveTo(92, -44, 100, -34); ctx.quadraticCurveTo(105, -26, 102, -14); ctx.closePath();
+  }
+  function drawTesla(x, y, o = {}) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 1, 106, 5, 0, 0, 7); ctx.fill();
+    teslaPath(); const g = ctx.createLinearGradient(0, -72, 0, -12); g.addColorStop(0, '#ff3b3b'); g.addColorStop(1, '#b30d14');
+    ctx.fillStyle = g; ctx.fill();
+    // vitres teintées et toit en verre
+    ctx.beginPath(); ctx.moveTo(-82, -50); ctx.quadraticCurveTo(-48, -70, -8, -69); ctx.quadraticCurveTo(26, -67, 46, -50); ctx.closePath();
+    ctx.fillStyle = '#1f2a33'; ctx.fill();
+    // Gillou au volant (silhouette) qui fait coucou
+    ctx.fillStyle = '#3c4954'; ctx.beginPath(); ctx.arc(14, -58, 7, 0, 7); ctx.fill(); ctx.fillRect(7, -52, 14, 6);
+    if (o.wave) { ctx.strokeStyle = '#3c4954'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(22, -52); ctx.lineTo(30 + Math.sin(G.t * 12) * 3, -64); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-40, -56); ctx.lineTo(-30, -66); ctx.stroke();
+    ctx.strokeStyle = '#8c0a10'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, -68); ctx.lineTo(-14, -16); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-14, -50); ctx.lineTo(-14, -50); ctx.stroke();
+    // poignées affleurantes, phares fins, feu arrière
+    ctx.fillStyle = '#e8e8e8'; ctx.fillRect(-40, -44, 10, 2); ctx.fillRect(10, -44, 10, 2);
+    ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.moveTo(90, -38); ctx.lineTo(100, -34); ctx.lineTo(89, -34); ctx.closePath(); ctx.fill();
+    if (o.flash) { ctx.fillStyle = 'rgba(255,250,200,.6)'; ctx.beginPath(); ctx.moveTo(100, -36); ctx.lineTo(170, -56); ctx.lineTo(170, -10); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = '#7a0000'; ctx.fillRect(-101, -30, 5, 8);
+    // plaque « GILLOU »
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d3a8a'; ctx.lineWidth = 1;
+    teslaPath(); ctx.strokeStyle = '#5a0a0e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-97, -43, 38, 10, 2); ctx.fill(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#1d3a8a'; ctx.fillRect(-97, -43, 4, 10);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('GILLOU', -76, -38); ctx.textBaseline = 'alphabetic';
+    // jantes aéro
+    [[-62, -14], [62, -14]].forEach(([wx, wy]) => {
+      ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.arc(wx, wy, 15, 0, 7); ctx.fill();
+      ctx.fillStyle = '#c4c9cc'; ctx.beginPath(); ctx.arc(wx, wy, 9, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#7d8488'; ctx.lineWidth = 1.5; for (let k = 0; k < 5; k++) { const a = (o.spin || 0) + k * Math.PI * 0.4; ctx.beginPath(); ctx.arc(wx, wy, 6, a, a + 0.7); ctx.stroke(); }
+    });
+    ctx.restore();
+  }
+  function drawSmokePuff(x, y, r, col, a) { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  function drawCarScene() {
+    const C = G.car, e = G.t - C.t0;
+    const roadY = H - 92;
+    // décor : ciel, collines, herbe, route
+    drawSky(); drawClouds(e * 12); drawHills(e * 25);
+    ctx.fillStyle = '#5cc04a'; ctx.fillRect(0, roadY - 34, W, H);
+    ctx.fillStyle = '#6b6f73'; ctx.fillRect(0, roadY - 30, W, 52);
+    ctx.fillStyle = '#7b8085'; ctx.fillRect(0, roadY - 30, W, 4);
+    ctx.fillStyle = '#fff';
+    for (let i = -1; i < W / 60 + 1; i++) ctx.fillRect(i * 60 + 10, roadY - 6, 30, 4);
+    ctx.fillStyle = '#52b542'; ctx.fillRect(0, roadY + 22, W, H);
+    // panneau directionnel vers le golf suivant
+    const nx = HOLES[C.next], dest = nx.bonus ? 'Crans-Montana' : nx.name.split(' · ')[0];
+    const px = W - 120, py = roadY - 34;
+    ctx.fillStyle = '#777'; ctx.fillRect(px - 2, py - 80, 5, 80);
+    ctx.font = 'bold 14px "Baloo 2", sans-serif'; const tw = Math.max(110, ctx.measureText(dest).width + 44);
+    ctx.fillStyle = '#7a4a2a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(px - tw / 2, py - 112); ctx.lineTo(px + tw / 2, py - 112); ctx.lineTo(px + tw / 2 + 14, py - 96); ctx.lineTo(px + tw / 2, py - 80); ctx.lineTo(px - tw / 2, py - 80); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⛳ ' + dest, px + 4, py - 95); ctx.textBaseline = 'alphabetic';
+    // la voiture
+    const cx = carX(e), moving = e < CAR.stop;
+    const hiccup = e > 2 && e < CAR.stop ? Math.abs(Math.sin((e - 2) * 14)) * -3 : 0;
+    drawEspace(cx, roadY, 1, { spin: moving ? (cx / 16) : 0, bob: hiccup + (moving ? Math.sin(e * 20) * 0.6 : 0), inside: e < CAR.out, mood: e > 2 ? 'wow' : 'happy' });
+    // hoquets : fumée noire au pot d'échappement
+    if (e > 2) for (let i = 0; i < 6; i++) {
+      const k = ((e - 2) * 1.2 + i / 6) % 1, born = e - 2 - k / 1.2;
+      if (born < 0 || born > CAR.stop - 2 + 0.3) continue;
+      drawSmokePuff(cx - 112 - k * 50, roadY - 16 - k * 20, 4 + k * 10, '#333', 0.7 * (1 - k));
+    }
+    // moteur cassé : fumée blanche qui sort du capot
+    if (e > CAR.stop - 0.4) for (let i = 0; i < 9; i++) {
+      const k = ((e * 0.7) + i / 9) % 1;
+      drawSmokePuff(cx + 92 + Math.sin(k * 7 + i) * 8, roadY - 42 - k * 90, 6 + k * 16, '#eceff1', 0.85 * (1 - k) * Math.min(1, (e - CAR.stop + 0.4) * 2));
+    }
+    // la Tesla rouge de Gillou arrive à la rescousse, derrière Adeline
+    if (e >= CAR.tesla) {
+      const u = Math.min(1, (e - CAR.tesla) / (CAR.teslaStop - CAR.tesla)), k = 1 - Math.pow(1 - u, 2.4);
+      const tx = -130 + (cx - 300 + 130) * k;
+      drawTesla(tx, roadY, { spin: tx / 15, wave: u >= 1, flash: u >= 1 && Math.floor((e - CAR.teslaStop) * 4) % 2 === 0 && e < CAR.teslaStop + 1 });
+    }
+    // Ben et Adeline sortent, dépités
+    if (e >= CAR.out) {
+      const u = Math.min(1, (e - CAR.out) / 1.1), walk = u < 1;
+      const bx = cx + 40 + u * 115, ax = cx - 40 - u * 130;
+      // Adeline en pied (pantalon blanc + buste), tournée vers Ben
+      const ay = roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 2 : 0);
+      [[-6, walk ? Math.sin(e * 9) * 0.3 : 0], [6, walk ? -Math.sin(e * 9) * 0.3 : 0]].forEach(([lx, a]) => {
+        ctx.save(); ctx.translate(ax + lx, ay - 38); ctx.rotate(a);
+        ctx.fillStyle = '#f4f1e8'; ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.roundRect(-5, 0, 10, 34, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c9a55c'; ctx.beginPath(); ctx.ellipse(3, 36, 7, 3.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      });
+      const saved = e >= CAR.teslaStop;
+      Chars.drawWife(ctx, ax, ay - 46, 0.8, G.t, saved, false, false, e > CAR.ben && !saved);
+      const pose = e < CAR.ben ? { arms: 'club', club: 0.2, mood: 'wow', t: G.t } : saved ? { arms: 'up', mood: 'happy', t: G.t } : { arms: 'head', mood: 'sad', t: G.t };
+      Chars.drawBen(ctx, bx, roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 3 : 0), 0.78, -1, pose);
+      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 100, LINES.carBen, { maxW: 230, alpha: Math.min(1, (e - CAR.ben) * 6) });
+      if (e >= CAR.wife && e < CAR.card) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { maxW: 220, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
+    }
+    // carton final
+    if (e >= CAR.card) {
+      const a = Math.min(1, (e - CAR.card) / 0.6) * Math.min(1, (CAR.end - e) / 0.4);
+      ctx.fillStyle = `rgba(12,20,24,${0.92 * a})`; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '30px "Luckiest Guy", sans-serif';
+      ctx.fillText(LINES.carCard[0], W / 2, H / 2 - 24);
+      ctx.fillStyle = '#f2c230'; ctx.font = '26px "Luckiest Guy", sans-serif';
+      ctx.fillText(LINES.carCard[1], W / 2, H / 2 + 22);
+      ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+    }
   }
 
   // ---------- Rendu ----------
@@ -1414,18 +1639,20 @@
     if (G.state === 'putt-roll') stepPutt(rdt * 1.25);
     if (G.state === 'squirrel') stepSquirrel(rdt);
     if (G.state === 'elders' && G.eld) stepElders(rdt);
+    if (G.state === 'car' && G.car) stepCar();
     $('btn-mulligan').classList.toggle('hidden', !canMulligan());
     stepParticles(rdt);
-    if (G.course && G.state !== 'title') updateCamera(rdt);
+    if (G.course && G.state !== 'title' && G.state !== 'car') updateCamera(rdt);
 
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (G.state === 'title') drawTitle();
     else if (G.state === 'end') drawEnd();
+    else if (G.state === 'car' && G.car) drawCarScene();
     else if (G.putt) drawGreen();
     else drawApproach(rdt);
     if (G.state !== 'title' && G.state !== 'end') drawSkyTint();
-    if (G.state !== 'title' && G.state !== 'end') drawWifePanel();
+    if (G.state !== 'title' && G.state !== 'end' && G.state !== 'car') drawWifePanel();
     drawShout();
     drawScreenParticles();
     if (G.state !== 'title') { if (Math.floor(G.t * 10) !== Math.floor((G.t - rdt) * 10)) updateHud(); }
@@ -1435,5 +1662,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { startElders, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
+  window.__ben = { startElders, startCar, nextHole, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
 })();
