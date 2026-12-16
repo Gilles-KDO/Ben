@@ -152,8 +152,7 @@
   // Scène du couple de golfeurs âgés : au départ du trou 2 OU du trou 3 (1 chance sur 3 chacun), ou aucun.
   // Lien de test : ?couple=2 ou ?couple=3 force la scène sur ce trou.
   const COUPLE_PARAM = parseInt(new URLSearchParams(location.search).get('couple'), 10);
-  // Panne de l'Espace entre deux trous. Lien de test : ?panne=1 (entre trous 1 et 2), ?panne=2 (entre 2 et 3),
-  // ?panne=3 (entre le 3 et le trou bonus, à combiner avec &bonus=1 pour être sûr que le bonus s'ouvre).
+  // Panne de l'Espace entre deux trous. Lien de test : ?panne=1 (entre trous 1 et 2), ?panne=2 (entre 2 et 3).
   const PANNE_PARAM = parseInt(new URLSearchParams(location.search).get('panne'), 10);
   const holeTitle = i => HOLES[i].bonus ? 'Trou bonus secret' : `Trou ${i + 1} / ${COURSES.length}`;
   function startGame() {
@@ -164,7 +163,7 @@
     const r = Math.random();
     G.eldersHole = -1; G.carPending = false; G.carAfter = -1;
     if (COUPLE_PARAM === 2 || COUPLE_PARAM === 3) G.eldersHole = COUPLE_PARAM - 1;
-    else if (PANNE_PARAM >= 1 && PANNE_PARAM <= 3) G.carAfter = PANNE_PARAM - 1;
+    else if (PANNE_PARAM === 1 || PANNE_PARAM === 2) G.carAfter = PANNE_PARAM - 1;
     else if (r < 1 / 3) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
     else if (r < 2 / 3) G.carPending = true;
     G.eld = null; G.car = null;
@@ -903,14 +902,14 @@
   }
 
   // ---------- Scène : la panne de l'Espace entre deux trous ----------
-  // Tirage au fil de la partie : après le trou 1 (1 chance sur 3), sinon après le trou 2 (1 sur 2),
-  // sinon avant le trou bonus s'il est débloqué. Une seule scène par partie au total.
+  // Tirage au fil de la partie : après le trou 1 (1 chance sur 2), sinon après le trou 2.
+  // Jamais avant le trou bonus. Une seule scène par partie au total.
   function nextHole(i) {
     let go = false;
     if (G.carAfter >= 0) go = G.carAfter === i - 1;
     else if (G.carPending) {
       const from = i - 1;
-      go = from === 0 ? Math.random() < 1 / 3 : from === 1 ? Math.random() < 0.5 : HOLES[i].bonus;
+      go = from === 0 ? Math.random() < 0.5 : from === 1;
     }
     if (go) { G.carPending = false; G.carAfter = -1; return startCar(i); }
     startHole(i);
