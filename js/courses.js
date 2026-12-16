@@ -80,9 +80,9 @@ const COURSES = [
   },
 ];
 
-// Trou bonus secret : débloqué seulement si Ben finit les 3 trous sous le par.
+// Parcours secret (trou bonus) : débloqué seulement si Ben finit les 3 trous sous le par.
 const BONUS_COURSE = {
-  name: 'Trou secret · Crans-Montana',
+  name: 'Crans-Montana',
   tagline: 'Débloqué parce que tu as fini sous le par ! Tes clubs connaissent déjà le chemin : ils ont fait 2ième ici.',
   par: 3, length: 175, bonus: true,
   sky: 'alps',
