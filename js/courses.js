@@ -1,6 +1,7 @@
 // Trous "inspirés de" vrais parcours d'Île-de-France (tracés simplifiés, pas des relevés exacts).
 // Vue de côté : x en mètres depuis le départ, h = altitude du terrain (m).
 // zones : type de surface (par défaut fairway). water : niveau de l'eau.
+// Toujours laisser ~20 m de fairway entre un bunker / le plan d'eau et le green, sinon le green est quasi impossible à atteindre.
 // Vue de dessus (green) : ellipse rx/ry (m), trou, pente (m/s²), obstacles.
 const COURSES = [
   {
@@ -12,7 +13,7 @@ const COURSES = [
     terrain: [[-40, 2], [0, 2], [8, 2], [20, 0.5], [60, 0], [100, 1], [130, 2.5], [140, 3], [170, 3], [185, 1.5], [230, 0]],
     zones: [
       { from: -40, to: -5, type: 'rough' },
-      { from: 118, to: 131, type: 'bunker' },
+      { from: 102, to: 114, type: 'bunker' },
       { from: 136, to: 168, type: 'green' },
       { from: 168, to: 200, type: 'rough' },
     ],
@@ -32,16 +33,15 @@ const COURSES = [
     par: 4, length: 300,
     sky: 'afternoon',
     wind: [2, 6],
-    terrain: [[-40, 1], [0, 1], [10, 1], [40, 0], [120, 1.5], [170, 0.5], [205, 0.5], [212, -3], [250, -3], [256, 1.2], [265, 1.5], [300, 1.8], [320, 0.5], [360, 0]],
+    terrain: [[-40, 1], [0, 1], [10, 1], [40, 0], [120, 1.5], [170, 0.5], [195, 0.5], [202, -3], [236, -3], [242, 1.2], [265, 1.5], [300, 1.8], [320, 0.5], [360, 0]],
     zones: [
       { from: -40, to: -5, type: 'rough' },
       { from: 150, to: 166, type: 'bunker' },
-      { from: 205, to: 212, type: 'rough' },
-      { from: 256, to: 264, type: 'rough' },
+      { from: 195, to: 202, type: 'rough' },
       { from: 264, to: 296, type: 'green' },
       { from: 296, to: 330, type: 'rough' },
     ],
-    water: [{ from: 208, to: 254, level: -0.6 }],
+    water: [{ from: 198, to: 240, level: -0.6 }],
     trees: [{ x: 95, h: 11, r: 7 }, { x: -18, h: 10, r: 6 }, { x: 310, h: 12, r: 7 }],
     flag: 282, ob: 330,
     green: {
@@ -62,7 +62,7 @@ const COURSES = [
     zones: [
       { from: -40, to: -5, type: 'rough' },
       { from: 190, to: 215, type: 'rough' },
-      { from: 330, to: 346, type: 'bunker' },
+      { from: 314, to: 328, type: 'bunker' },
       { from: 350, to: 392, type: 'green' },
       { from: 392, to: 425, type: 'rough' },
     ],
@@ -91,7 +91,7 @@ const BONUS_COURSE = {
   zones: [
     { from: -40, to: -5, type: 'rough' },
     { from: 60, to: 75, type: 'rough' },
-    { from: 140, to: 154, type: 'bunker' },
+    { from: 124, to: 137, type: 'bunker' },
     { from: 157, to: 189, type: 'green' },
     { from: 189, to: 215, type: 'rough' },
   ],
