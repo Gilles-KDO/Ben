@@ -422,8 +422,8 @@ const Chars = (() => {
       ctx.strokeStyle = 'rgba(40,90,120,.5)'; ctx.lineWidth = 1; ctx.beginPath();
       [-7, -2, 3, 8].forEach(px => { ctx.moveTo(px, -36); ctx.lineTo(px * 1.25, -20); }); ctx.stroke();
     }
-    // buste (un peu voûté)
-    ctx.save(); ctx.rotate(0.08);
+    // buste (bien droit)
+    ctx.save(); ctx.rotate(0.02);
     const top = f ? '#f48fb1' : '#2f5d8a';
     ctx.fillStyle = top; ctx.strokeStyle = OUT; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(-12, -60); ctx.quadraticCurveTo(0, -64, 12, -60); ctx.lineTo(13, -34); ctx.quadraticCurveTo(0, -31, -13, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -471,9 +471,9 @@ const Chars = (() => {
       ctx.beginPath(); ctx.ellipse(-10, -3, 4.5, 6.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(-6, 6, 4, 4, 0, 0, Math.PI * 2); ctx.fill();
     }
-    // rides
-    ctx.strokeStyle = 'rgba(150,95,70,.55)'; ctx.lineWidth = 0.9;
-    ctx.beginPath(); ctx.moveTo(-1, -8); ctx.quadraticCurveTo(5, -9.5, 10, -8); ctx.moveTo(0, -5.5); ctx.quadraticCurveTo(5, -7, 9, -5.5); ctx.stroke();
+    // une seule petite ride, discrète
+    ctx.strokeStyle = 'rgba(150,95,70,.3)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(1, -8); ctx.quadraticCurveTo(5, -9, 9, -8); ctx.stroke();
     // lunettes rondes
     ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 1.3;
     const er = o.shocked ? 4.2 : 3.6;

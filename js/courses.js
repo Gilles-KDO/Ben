@@ -1,7 +1,7 @@
 // Trous "inspirés de" vrais parcours d'Île-de-France (tracés simplifiés, pas des relevés exacts).
 // Vue de côté : x en mètres depuis le départ, h = altitude du terrain (m).
 // zones : type de surface (par défaut fairway). water : niveau de l'eau.
-// Toujours laisser ~20 m de fairway entre un bunker / le plan d'eau et le green, sinon le green est quasi impossible à atteindre.
+// Toujours laisser ~30 m de fairway entre un bunker / le plan d'eau et le green, sinon le green est quasi impossible à atteindre.
 // Vue de dessus (green) : ellipse rx/ry (m), trou, pente (m/s²), obstacles.
 const COURSES = [
   {
@@ -13,13 +13,13 @@ const COURSES = [
     terrain: [[-40, 2], [0, 2], [8, 2], [20, 0.5], [60, 0], [100, 1], [130, 2.5], [140, 3], [170, 3], [185, 1.5], [230, 0]],
     zones: [
       { from: -40, to: -5, type: 'rough' },
-      { from: 102, to: 114, type: 'bunker' },
+      { from: 92, to: 104, type: 'bunker' },
       { from: 136, to: 168, type: 'green' },
-      { from: 168, to: 200, type: 'rough' },
+      { from: 168, to: 215, type: 'rough' },
     ],
     water: [],
     trees: [{ x: 78, h: 9, r: 6 }, { x: 175, h: 10, r: 7 }, { x: -20, h: 9, r: 6 }],
-    flag: 152, ob: 200,
+    flag: 152, ob: 215,
     green: {
       rx: 9, ry: 6, hole: { x: 4, y: -1.5 }, slope: { x: 0, y: 0.18 },
       obstacles: [
@@ -33,17 +33,17 @@ const COURSES = [
     par: 4, length: 300,
     sky: 'afternoon',
     wind: [2, 6],
-    terrain: [[-40, 1], [0, 1], [10, 1], [40, 0], [120, 1.5], [170, 0.5], [195, 0.5], [202, -3], [236, -3], [242, 1.2], [265, 1.5], [300, 1.8], [320, 0.5], [360, 0]],
+    terrain: [[-40, 1], [0, 1], [10, 1], [40, 0], [120, 1.5], [170, 0.5], [185, 0.5], [192, -3], [226, -3], [232, 1.2], [265, 1.5], [300, 1.8], [320, 0.5], [360, 0]],
     zones: [
       { from: -40, to: -5, type: 'rough' },
       { from: 150, to: 166, type: 'bunker' },
-      { from: 195, to: 202, type: 'rough' },
+      { from: 185, to: 192, type: 'rough' },
       { from: 264, to: 296, type: 'green' },
-      { from: 296, to: 330, type: 'rough' },
+      { from: 296, to: 345, type: 'rough' },
     ],
-    water: [{ from: 198, to: 240, level: -0.6 }],
+    water: [{ from: 188, to: 230, level: -0.6 }],
     trees: [{ x: 95, h: 11, r: 7 }, { x: -18, h: 10, r: 6 }, { x: 310, h: 12, r: 7 }],
-    flag: 282, ob: 330,
+    flag: 282, ob: 345,
     green: {
       rx: 10, ry: 6.5, hole: { x: 3, y: 1.5 }, slope: { x: -0.12, y: -0.15 },
       obstacles: [
@@ -62,13 +62,13 @@ const COURSES = [
     zones: [
       { from: -40, to: -5, type: 'rough' },
       { from: 190, to: 215, type: 'rough' },
-      { from: 314, to: 328, type: 'bunker' },
+      { from: 304, to: 318, type: 'bunker' },
       { from: 350, to: 392, type: 'green' },
-      { from: 392, to: 425, type: 'rough' },
+      { from: 392, to: 440, type: 'rough' },
     ],
     water: [{ from: 259, to: 285, level: 0 }],
     trees: [{ x: 70, h: 10, r: 6.5 }, { x: 140, h: 13, r: 8 }, { x: 205, h: 10, r: 6 }, { x: 300, h: 11, r: 6 }, { x: 412, h: 12, r: 7 }, { x: -20, h: 10, r: 6 }],
-    flag: 372, ob: 425,
+    flag: 372, ob: 440,
     green: {
       rx: 11, ry: 7, hole: { x: 2, y: -2 }, slope: { x: 0.1, y: 0.2 },
       obstacles: [
@@ -87,17 +87,17 @@ const BONUS_COURSE = {
   par: 3, length: 175, bonus: true,
   sky: 'alps',
   wind: [1, 5],
-  terrain: [[-40, 4], [0, 4], [10, 4], [35, 2], [80, 1], [120, 2.5], [150, 5], [158, 6], [190, 6], [205, 3], [250, 1]],
+  terrain: [[-40, 4], [0, 4], [10, 4], [35, 2], [76, 1], [81, -1.5], [99, -1.5], [104, 1.2], [120, 2.5], [150, 5], [158, 6], [190, 6], [205, 3], [250, 1]],
   zones: [
     { from: -40, to: -5, type: 'rough' },
     { from: 60, to: 75, type: 'rough' },
-    { from: 124, to: 137, type: 'bunker' },
+    { from: 110, to: 122, type: 'bunker' },
     { from: 157, to: 189, type: 'green' },
-    { from: 189, to: 215, type: 'rough' },
+    { from: 189, to: 230, type: 'rough' },
   ],
-  water: [{ from: 95, to: 118, level: 1.6 }],
+  water: [{ from: 77, to: 103, level: 0.6 }],
   trees: [{ x: 50, h: 11, r: 5, sapin: true }, { x: 200, h: 12, r: 5, sapin: true }, { x: -22, h: 10, r: 5, sapin: true }],
-  flag: 174, ob: 215,
+  flag: 174, ob: 230,
   green: {
     rx: 9, ry: 6, hole: { x: -3, y: 1 }, slope: { x: 0.15, y: -0.1 },
     obstacles: [
