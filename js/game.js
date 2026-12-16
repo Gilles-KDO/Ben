@@ -32,6 +32,7 @@
     wifeClap: ["Bravo mon chéri ! Je suis fière de toi !", "Mon champion ! Tu vois quand tu veux !", "Ça, c'est mon Ben !"],
     wifeSquirrel: "Même les écureuils veulent jouer avec toi, mon chéri !",
     mulligan: "Ça compte pas, j'étais pas prêt ! On est en 2026, on peut avoir une seconde chance !",
+    elders: "C'est possible de jouer tranquille ?!",
   };
   let clapI = 0;
   let negI = 0, posI = 0, wifeI = Math.floor(Math.random() * LINES.wife.length);
@@ -145,11 +146,17 @@
   // ?bonus=direct : on démarre directement sur le trou bonus. Sans paramètre : règle normale.
   const BONUS_PARAM = new URLSearchParams(location.search).get('bonus');
   const TEST_BONUS = !!BONUS_PARAM;
+  // Scène du couple de golfeurs âgés : au départ du trou 2 OU du trou 3 (1 chance sur 3 chacun), ou aucun.
+  // Lien de test : ?couple=2 ou ?couple=3 force la scène sur ce trou.
+  const COUPLE_PARAM = parseInt(new URLSearchParams(location.search).get('couple'), 10);
   const holeTitle = i => HOLES[i].bonus ? 'Trou bonus secret' : `Trou ${i + 1} / ${COURSES.length}`;
   function startGame() {
     G.hole = 0; G.scores = [];
     G.stats = { bunkers: 0, splashes: 0, obs: 0, trees: 0, squirrels: 0 };
     G.mulliganUsed = false;
+    const r = Math.random();
+    G.eldersHole = COUPLE_PARAM === 2 || COUPLE_PARAM === 3 ? COUPLE_PARAM - 1 : r < 1 / 3 ? 1 : r < 2 / 3 ? 2 : -1;
+    G.eld = null;
     $('screen-title').classList.add('hidden');
     $('screen-end').classList.add('hidden');
     $('screen-xmas').classList.add('hidden');
@@ -175,6 +182,7 @@
       <div class="course">${c.name}</div>
       <div class="facts"><span class="fact">Par ${c.par}</span><span class="fact">${c.flag} m</span><span class="fact">Vent ${kmh} km/h ${G.wind > 0 ? '→' : G.wind < 0 ? '←' : ''}</span></div>
       <p class="note">${c.tagline}</p>`, 'Au départ !', () => {
+      if (i === G.eldersHole) { G.eldersHole = -1; return startElders(); }
       G.state = 'aim';
       later(0.6, () => say('wife', nextWife()));
     });
@@ -790,6 +798,99 @@
   onTap($('btn-sound'), () => { Sound.init(); const on = Sound.toggleSfx(); $('btn-sound').classList.toggle('off', !on); $('btn-sound').textContent = on ? '🔊' : '🔇'; });
   ['btn-music', 'btn-sound'].forEach(id => $(id).addEventListener('touchstart', e => e.stopPropagation(), { passive: true }));
 
+
+  // ---------- Scène : le couple de golfeurs âgés ----------
+  // Timeline (s) : 0 ils arrivent par la gauche · 2.2 Ben se retourne, « ? » · 5 jurons, Ben rouge et fumant,
+  // ils s'arrêtent et sursautent · 8.4 « C'est possible de jouer tranquille ?! », nouveau sursaut · 10 demi-tour, sortie à gauche.
+  const ELD = { turn: 2.2, ask: 2.4, swear: 5, swearEnd: 8.6, line: 8.6, jump2: 8.9, leave: 10.3, gap: 15 };
+  function startElders() {
+    G.state = 'elders';
+    G.benPose = { club: 0.2, mood: 'happy', arms: 'club' };
+    G.eld = { t0: G.t, x: G.cam.x - 6, dir: 1, benFacing: 1, said: false, blush: false };
+  }
+  function stepElders(dt) {
+    const E = G.eld, e = G.t - E.t0;
+    const benX = G.ball.x - 1.6;
+    if (e < ELD.swear) E.x = Math.min(benX - 15, E.x + 11 * dt);
+    else if (e >= ELD.leave) { E.dir = -1; E.x -= 17 * dt; }
+    if (e >= ELD.turn) E.benFacing = -1;
+    if (e >= ELD.swear && !E.blush) { E.blush = true; say('wife', '', 4.6, { blush: true }); }
+    if (e >= ELD.line && !E.said) { E.said = true; say('ben', LINES.elders, 3.4); }
+    // sortis de l'écran par la gauche : Ben a la main
+    if (E.dir < 0 && toSX(E.x) < -60) {
+      G.eld = null;
+      G.facing = 1; G.benPose = { club: 0.2, mood: 'happy', arms: 'club' };
+      G.state = 'aim';
+      later(0.4, () => say('wife', nextWife()));
+      updateHud();
+    }
+  }
+  function eldersBenPose() {
+    const E = G.eld, e = G.t - E.t0;
+    if (e < ELD.turn) return { club: 0.2, mood: 'happy', arms: 'club', t: G.t };
+    if (e < ELD.swear) return { club: 0.2, mood: 'wow', arms: 'club', t: G.t };
+    const red = Math.min(1, (e - ELD.swear) / 0.4) * (e > ELD.leave ? Math.max(0, 1 - (e - ELD.leave) / 1.5) : 1);
+    if (e > ELD.leave + 1.5) return { club: 0.2, mood: 'sad', arms: 'club', t: G.t };
+    return { club: 0.2, mood: 'angry', arms: 'club', t: G.t, red, steam: e < ELD.leave + 0.6 };
+  }
+  const hop = (e, at) => (e >= at && e < at + 0.5) ? Math.sin((e - at) / 0.5 * Math.PI) * 24 : 0;
+  function drawElders(bp) {
+    const E = G.eld, e = G.t - E.t0;
+    const moving = e < ELD.swear ? E.x < G.ball.x - 1.6 - 15.01 : e >= ELD.leave;
+    const shocked = e >= ELD.swear && e < ELD.leave;
+    const jump = hop(e, ELD.swear + 0.05) + hop(e, ELD.jump2);
+    // madame devant, monsieur et son chariot derrière (dans le sens de la marche à l'aller)
+    const people = [{ x: E.x, female: true, ph: 0 }, { x: E.x - ELD.gap, female: false, ph: 1.7 }];
+    people.forEach(p => {
+      const sx = toSX(p.x), sy = toSY(terrainH(p.x));
+      Chars.drawElder(ctx, sx, sy, 0.72, E.dir, { female: p.female, t: G.t, walk: moving ? G.t * 8 + p.ph : undefined, jump, shocked, cart: !p.female });
+      // points d'exclamation de surprise
+      const ex = (e >= ELD.swear && e < ELD.swear + 2) || (e >= ELD.jump2 - 0.2 && e < ELD.leave);
+      if (ex) drawExclaim(sx + 2 * E.dir, sy - 92 - jump * 0.72, G.t - (e < ELD.leave - 1.5 ? E.t0 + ELD.swear : E.t0 + ELD.jump2 - 0.2));
+    });
+    // bulles de Ben
+    const by = bp.y - 105;
+    if (e >= ELD.ask && e < ELD.swear) Chars.bubble(ctx, bp.x, by, '?', { font: '34px "Luckiest Guy", sans-serif', maxW: 60, alpha: Math.min(1, (e - ELD.ask) * 6) });
+    if (e >= ELD.swear && e < ELD.swearEnd) drawSwear(bp.x, by, e - ELD.swear);
+  }
+  function drawExclaim(x, y, age) {
+    const pop = Math.min(1, age * 6) * (1 + Math.max(0, 0.3 - age) );
+    ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop);
+    ctx.strokeStyle = '#e2453c'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    [[-1, -0.5], [1, -0.5], [-1.2, 0.4], [1.2, 0.4]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(dx * 14, dy * 14); ctx.lineTo(dx * 21, dy * 21); ctx.stroke(); });
+    ctx.font = '28px "Luckiest Guy", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#213'; ctx.strokeText('!!', 0, 2);
+    ctx.fillStyle = '#f2c230'; ctx.fillText('!!', 0, 2);
+    ctx.restore();
+  }
+  // bulle de jurons façon BD : explosion hérissée et symboles qui tremblent
+  function drawSwear(x, y, age) {
+    const pop = Math.min(1, age * 5);
+    const cx = Math.max(100, Math.min(W - 100, x)), cy = y - 52;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(pop, pop);
+    const rx = 92, ry = 44, n = 22;
+    ctx.beginPath();
+    for (let i = 0; i < n * 2; i++) {
+      const a = i / (n * 2) * Math.PI * 2, k = i % 2 ? 1 : 0.8 + 0.06 * Math.sin(i * 3.1);
+      ctx.lineTo(Math.cos(a) * rx * (i % 2 ? 1.12 : k), Math.sin(a) * ry * (i % 2 ? 1.22 : k));
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#fff6d6'; ctx.strokeStyle = '#213'; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+    // queue vers Ben
+    const tx = x - cx;
+    ctx.beginPath(); ctx.moveTo(tx - 10, ry * 0.75); ctx.lineTo(tx, ry + 30); ctx.lineTo(tx + 10, ry * 0.75); ctx.fill(); ctx.stroke();
+    ctx.fillRect(tx - 9, ry * 0.6, 18, 8);
+    const sym = '#@$%&!*'.split(''), cols = ['#e2453c', '#213', '#7b2fbe', '#e2453c', '#1d3a8a', '#213', '#e2453c'];
+    ctx.font = '30px "Luckiest Guy", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const step = 21, x0 = -(sym.length - 1) * step / 2;
+    sym.forEach((c, i) => {
+      const jx = Math.sin(G.t * 31 + i * 2) * 1.6, jy = Math.cos(G.t * 27 + i) * 1.6;
+      ctx.save(); ctx.translate(x0 + i * step + jx, 4 + jy); ctx.rotate(Math.sin(i * 1.7) * 0.25);
+      ctx.fillStyle = cols[i]; ctx.fillText(c, 0, 0); ctx.restore();
+    });
+    ctx.restore();
+  }
+
   // ---------- Rendu ----------
   const toSX = x => (x - G.cam.x) * PPM;
   const baseY = () => H - 70;
@@ -1003,7 +1104,9 @@
       const from = G.benPose.club ?? -2.4;
       pose = { arms: 'club', mood: 'wow', club: from + (2.7 - from) * (u * u), t: G.t };
     } else if (G.state === 'flight') pose = { arms: 'club', mood: 'wow', club: 2.7, t: G.t };
-    Chars.drawBen(ctx, bp.x, bp.y, 0.78, G.facing, pose);
+    if (G.state === 'elders' && G.eld) pose = eldersBenPose();
+    Chars.drawBen(ctx, bp.x, bp.y, 0.78, G.state === 'elders' && G.eld ? G.eld.benFacing : G.facing, pose);
+    if (G.state === 'elders' && G.eld) drawElders(bp);
     // balle
     if (G.state !== 'video' && G.state !== 'splash' && G.state !== 'duck') {
       const sx = toSX(G.ball.x), sy = toSY(G.ball.y);
@@ -1103,12 +1206,12 @@
     const k = Math.min(appear, leave);
     const ease = 1 - Math.pow(1 - k, 3);
     const x = -80 + ease * 140, y = H + 8;
-    Chars.drawWife(ctx, x, y, 1.35, G.t, true, !!s.clap && life > 0);
+    Chars.drawWife(ctx, x, y, 1.35, G.t, true, !!s.clap && life > 0, !!s.blush);
     // étiquette prénom
     ctx.font = 'bold 13px "Luckiest Guy", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#e2453c'; ctx.beginPath(); ctx.roundRect(x - 34, H - 30, 68, 20, 10); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText('ADELINE', x, H - 19); ctx.textBaseline = 'alphabetic';
-    if (life > 0) Chars.bubble(ctx, x + 90, y - 125, s.text, { maxW: 220, color: '#ffe8f0', alpha: appear, tail: 'down' });
+    if (life > 0 && s.text) Chars.bubble(ctx, x + 90, y - 125, s.text, { maxW: 220, color: '#ffe8f0', alpha: appear, tail: 'down' });
   }
 
   // ---------- Rendu green ----------
@@ -1310,6 +1413,7 @@
     if (G.state === 'flight') stepFlight(rdt * 1.7);
     if (G.state === 'putt-roll') stepPutt(rdt * 1.25);
     if (G.state === 'squirrel') stepSquirrel(rdt);
+    if (G.state === 'elders' && G.eld) stepElders(rdt);
     $('btn-mulligan').classList.toggle('hidden', !canMulligan());
     stepParticles(rdt);
     if (G.course && G.state !== 'title') updateCamera(rdt);
@@ -1331,5 +1435,5 @@
   (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
 
   // outils de test (console) : window.__ben
-  window.__ben = { shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
+  window.__ben = { startElders, shout, PPMv: () => 4.2, G, COURSES, HOLES, startHole, toPutting, finishHole, endGame, playFailVideo, splash, outOfBounds, squirrel, mulligan, duckFetch };
 })();
