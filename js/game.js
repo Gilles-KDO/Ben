@@ -1132,9 +1132,9 @@
       Chars.drawWife(ctx, ax, ay - 46, 0.8, G.t, saved, false, false, e > CAR.ben && !saved);
       const pose = e < CAR.ben ? { arms: 'club', club: 0.2, mood: 'wow', t: G.t } : saved ? { arms: 'up', mood: 'happy', t: G.t } : { arms: 'head', mood: 'sad', t: G.t };
       Chars.drawBen(ctx, bx, roadY + 14 - (walk ? Math.abs(Math.sin(e * 9)) * 3 : 0), 0.98, -1, pose);
-      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen, { maxW: 230, alpha: Math.min(1, (e - CAR.ben) * 6) });
-      if (e >= CAR.ben2 && e < CAR.teslaStop) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen2, { maxW: 240, alpha: Math.min(1, (e - CAR.ben2) * 6) });
-      if (e >= CAR.wife && e < CAR.ben2) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { maxW: 220, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
+      if (e >= CAR.ben && e < CAR.wife) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 300, alpha: Math.min(1, (e - CAR.ben) * 6) });
+      if (e >= CAR.ben2 && e < CAR.teslaStop) Chars.bubble(ctx, bx, roadY - 125, LINES.carBen2, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 300, alpha: Math.min(1, (e - CAR.ben2) * 6) });
+      if (e >= CAR.wife && e < CAR.ben2) Chars.bubble(ctx, ax + 10, roadY - 108, LINES.carWife, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 280, color: '#ffe8f0', alpha: Math.min(1, (e - CAR.wife) * 6) });
     }
     // carton final
     if (e >= CAR.card) {
@@ -1273,8 +1273,8 @@
       [[-1, -1], [0, -1.3], [1, -1], [1.2, 0.2]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(sx + dx * 12, sy + dy * 12); ctx.lineTo(sx + dx * 22, sy + dy * 22); ctx.stroke(); });
     }
     // dialogue
-    if (e >= MEAL.wife && e < MEAL.ben) Chars.bubble(ctx, W * 0.72, tableY - 200, LINES.mealWife, { maxW: 320, color: '#ffe8f0', alpha: Math.min(1, (e - MEAL.wife) * 6) });
-    if (e >= MEAL.ben && e < MEAL.cheers + 0.6) Chars.bubble(ctx, W * 0.26, tableY - 215, LINES.mealBen, { maxW: 250, alpha: Math.min(1, (e - MEAL.ben) * 6) });
+    if (e >= MEAL.wife && e < MEAL.ben) Chars.bubble(ctx, W * 0.72, tableY - 200, LINES.mealWife, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 340, color: '#ffe8f0', alpha: Math.min(1, (e - MEAL.wife) * 6) });
+    if (e >= MEAL.ben && e < MEAL.cheers + 0.6) Chars.bubble(ctx, W * 0.26, tableY - 215, LINES.mealBen, { font: 'bold 22px "Baloo 2", sans-serif', maxW: 300, alpha: Math.min(1, (e - MEAL.ben) * 6) });
     // Adeline ravie : petits cœurs qui s'envolent
     if (e >= MEAL.cheers) for (let i = 0; i < 7; i++) {
       const u = ((e - MEAL.cheers) * 0.6 + i / 7) % 1, born = e - MEAL.cheers - u / 0.6;

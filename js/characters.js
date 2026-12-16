@@ -514,9 +514,10 @@ const Chars = (() => {
       if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
     });
     if (cur) lines.push(cur);
-    const lh = 17;
+    const px = parseFloat((font.match(/(\d+(?:\.\d+)?)px/) || [0, 15])[1]);
+    const lh = Math.round(px * 1.15);
     const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width))) + 22;
-    const h = lines.length * lh + 12;
+    const h = lines.length * lh + Math.round(px * 0.8);
     let bx = x - w / 2, by = tail === 'down' ? y - h - 12 : y + 12;
     const W = ctx.canvas._logicalW || 800;
     bx = Math.max(6, Math.min(W - w - 6, bx));
@@ -531,7 +532,7 @@ const Chars = (() => {
     ctx.fill(); ctx.stroke();
     ctx.fillRect(tx - 6.5, tail === 'down' ? by + h - 3 : by + 1, 13, 3);
     ctx.fillStyle = textColor; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 7 + i * lh));
+    lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + Math.round(px * 0.47) + i * lh));
     ctx.restore();
   }
 
