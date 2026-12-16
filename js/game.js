@@ -159,13 +159,14 @@
     G.hole = 0; G.scores = [];
     G.stats = { bunkers: 0, splashes: 0, obs: 0, trees: 0, squirrels: 0 };
     G.mulliganUsed = false;
-    // une seule scène par partie : 1/3 le couple âgé (trou 2 ou 3), 1/3 la panne de l'Espace (entre deux trous), 1/3 rien
+    // une seule scène par partie, retirée au sort à chaque nouvelle partie (même en rejouant sans recharger) :
+    // 45 % le couple âgé (trou 2 ou 3), 45 % la panne de l'Espace (entre les trous 1-2 ou 2-3), 10 % rien
     const r = Math.random();
     G.eldersHole = -1; G.carPending = false; G.carAfter = -1;
     if (COUPLE_PARAM === 2 || COUPLE_PARAM === 3) G.eldersHole = COUPLE_PARAM - 1;
     else if (PANNE_PARAM === 1 || PANNE_PARAM === 2) G.carAfter = PANNE_PARAM - 1;
-    else if (r < 1 / 3) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
-    else if (r < 2 / 3) G.carPending = true;
+    else if (r < 0.45) G.eldersHole = Math.random() < 0.5 ? 1 : 2;
+    else if (r < 0.9) G.carPending = true;
     G.eld = null; G.car = null;
     $('screen-title').classList.add('hidden');
     $('screen-end').classList.add('hidden');
